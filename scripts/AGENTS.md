@@ -6,9 +6,10 @@ sample-books.json: 仅提供六条书目与统计值。不含书评与封面。
 dev.sh: 使用指定 Rust 工具链运行本地应用。
 test-sync-release.py: 离线测试完整包、热更新和缺失文件。
 sync-release.py: 校验 GitHub 产物，更新相邻官网并核对线上内容，再提交 README。
-release.sh: 生成剥离本地符号 (`strip -x`)、Developer ID 签名并经 Apple notarization 公证装订的应用、DMG 安装包（含 Sip-macos-arm64.dmg）、zstd 差分更新、latest.json(.sig) 并附 SHA-256 发布到 GitHub Releases。仅发布时执行。
+release.sh: （上游专用，本分支勿用）生成剥离本地符号 (`strip -x`)、Developer ID 签名并经 Apple notarization 公证装订的应用、DMG 安装包（含 Sip-macos-arm64.dmg）、zstd 差分更新、latest.json(.sig) 并附 SHA-256 发布到 GitHub Releases。仅发布时执行。
 pack-hackerbooks.py: 将站点数据转换为内置快照（支持 `--slim` / `--slim-existing` 仅保留全量目录与榜单，封面与单本详情首次浏览按需缓存）。更新时运行 python3 scripts/pack-hackerbooks.py ../hackerbook/site。
 pack-dict.py: 将 `en.json` 编译为 `WITHOUT ROWID` 只读 SQLite 索引并 gzip 压缩为 `en.sqlite.gz`。
+package-macos.sh: 本分支本机打包入口：品牌检查 → prepare → nsh check（必要时钉 nsh-core）→ nsh test → arm64 打包、strip、签名（默认 ad-hoc，可选 SIGN_ID）→ dist/ 下 DMG 与 SHA-256。不公证、不上传。
 make-platform-glyphs.py: 生成知识星球与 WordPress 的 64×64 中性占位字形图标（纯 Python，无第三方商标）。
 check-sip-guards.mjs: 自动化工程与设计守卫脚本（校验设置搜索索引全覆盖、禁用 AI 星星图标、禁用左竖线装饰、禁用原生弹窗、最小字号下限与 `font-mono`/`tabular-nums` 分离）。
 

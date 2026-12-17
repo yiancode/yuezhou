@@ -11,7 +11,8 @@ from pathlib import Path
 sync = runpy.run_path(str(Path(__file__).with_name("sync-release.py")))
 metadata = sync["metadata"]
 readme = sync["readme"]
-source = (sync["ROOT"]/"README.md").read_text()
+# Upstream release tooling only: this branch has its own README; the upstream one keeps the release markers.
+source = (sync["ROOT"]/"docs"/"UPSTREAM-README.md").read_text()
 
 
 def fixture(ota=False):
