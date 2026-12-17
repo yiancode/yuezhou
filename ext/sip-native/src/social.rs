@@ -5384,7 +5384,7 @@ pub async fn refresh_all_social_feeds(state: &SipState) -> Result<(usize, usize,
             continue;
         }
         // 知识星球: at most one automatic refresh per group every 20 minutes (account-safety pacing).
-        if feed.platform == "zsxq" && now_ms - feed.updated_at < 20 * 60 * 1000 {
+        if feed.platform == "zsxq" && !crate::zsxq::claim_auto_refresh(&feed.id, feed.updated_at, now_ms) {
             continue;
         }
         if let Ok((n, added)) = refresh_social_feed(state, &feed).await {

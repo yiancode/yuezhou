@@ -1,7 +1,7 @@
 /**
  * [INPUT]: depends on serde_json, chrono, anyhow（纯函数，无网络、无 SipState）
  * [OUTPUT]: exports API_BASE、TOKEN_COOKIE、CREDENTIAL_SLOT、extract_token、extract_group_id、group_url、topic_url、cookie_header、
- *           ZsxqApiError / check_envelope、ZsxqUser / ZsxqGroup / ZsxqTopic 与 parse_self / parse_groups / parse_topics、render_rich_text、parse_zsxq_time、next_end_time
+ *           escape_html、ZsxqApiError / check_envelope、ZsxqUser / ZsxqGroup / ZsxqTopic 与 parse_self / parse_groups / parse_topics、render_rich_text、parse_zsxq_time、next_end_time
  * [POS]: 知识星球订阅的协议层（非官方 Web 接口 api.zsxq.com/v2，凭网页登录后的 zsxq_access_token Cookie 读取「已加入」星球的主题）。zsxq.rs 负责请求、限速与入库；本文件只做解析，便于用合成数据离线单测。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -249,7 +249,7 @@ fn percent_decode(s: &str, plus_as_space: bool) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn escape_html(s: &str) -> String {
+pub fn escape_html(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 

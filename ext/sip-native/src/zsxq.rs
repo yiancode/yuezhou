@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on zsxq_api（解析与错误分类）, state::SipState（http 客户端与凭据库缓存）, rss_db::RssArticle, social::{get_secret, SocialFetchOutcome, SocialPostMeta, SocialLinkCard}, tokio（串行限速）
- * [OUTPUT]: exports KEY_ZSXQ_TOKEN、save_token、status、list_groups、fetch_group（订阅刷新：已加入星球的最新主题）
+ * [OUTPUT]: exports KEY_ZSXQ_TOKEN、save_token、claim_auto_refresh（每星球自动刷新 ≥20 分钟，失败也计入）、status、list_groups、fetch_group（订阅刷新：已加入星球的最新主题）
  * [POS]: 知识星球订阅的网络层。只用用户自己网页登录后的 zsxq_access_token（存于钥匙串），只读取账号已加入的星球；所有请求串行、间隔 ≥1.5 秒，遇 1059 限流指数退避，不做任何签名伪造或批量抓取。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -22,6 +22,24 @@ const BROWSER_UA: &str =
 
 /// Serializes every request and remembers when the last one went out.
 static GATE: Lazy<tokio::sync::Mutex<Option<Instant>>> = Lazy::new(|| tokio::sync::Mutex::new(None));
+/// Minimum interval between automatic refreshes of one group, counted from the last attempt (failed ones too).
+const AUTO_REFRESH_EVERY: Duration = Duration::from_secs(20 * 60);
+static LAST_AUTO: Lazy<parking_lot::Mutex<std::collections::HashMap<String, Instant>>> =
+    Lazy::new(|| parking_lot::Mutex::new(std::collections::HashMap::new()));
+
+/// Whether "refresh all" may fetch this group now; records the attempt when it may. `updated_ms` is the feed's
+/// last successful update (Unix ms), so a restart does not reset the pacing.
+pub fn claim_auto_refresh(feed_id: &str, updated_ms: i64, now_ms: i64) -> bool {
+    if now_ms - updated_ms < AUTO_REFRESH_EVERY.as_millis() as i64 {
+        return false;
+    }
+    let mut last = LAST_AUTO.lock();
+    if last.get(feed_id).is_some_and(|t| t.elapsed() < AUTO_REFRESH_EVERY) {
+        return false;
+    }
+    last.insert(feed_id.to_string(), Instant::now());
+    true
+}
 
 /// Stores a pasted token / cookie after validating its shape; empty clears it.
 pub fn save_token(state: &SipState, raw: &str) -> Result<()> {
@@ -146,7 +164,7 @@ fn to_article(feed_id: &str, group_name: &str, t: api::ZsxqTopic) -> RssArticle 
         domain: "articles.zsxq.com".to_string(),
     });
     if let Some(url) = t.article_url.as_ref() {
-        html.push_str(&format!("<p><a href=\"{url}\">阅读星球长文</a></p>"));
+        html.push_str(&format!("<p><a href=\"{}\">阅读星球长文</a></p>", api::escape_html(url)));
     }
     let mut labels = vec!["知识星球".to_string()];
     if t.digested {
