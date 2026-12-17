@@ -59,9 +59,16 @@ test("Sip (细品) E2E 1: Icon-Only Sidebar Chrome, WeChat Channel & Full-Page D
 
   // 2. Expand 乔木精选 -> 微信公众号 and verify real WeChat articles appear (not empty!)
   await app.press("id:sidebar-qiaomu-collection");
-  await app.waitFor("text:微信公众号 >> nth=1");
-  await app.press("text:微信公众号 >> nth=1");
-  await app.waitFor("text:120 篇", { timeout: 10000 }).catch(() => {});
+  // 展开「乔木精选」后侧栏只有一个「微信公众号」栏目（nth=1 要等打开该栏目后，内容区标题也显示「微信公众号」才出现）。
+  await app.waitFor("text:微信公众号 >> nth=0");
+  expect(app.shows("text:微信公众号 >> nth=1")).toBe(false);
+  await app.press("text:微信公众号 >> nth=0");
+  // 打开「微信公众号」栏目：内容区标题变为「微信公众号」，并列出真实的公众号文章（不是空列表）。
+  await app.waitFor("text:微信公众号 >> nth=1", { timeout: 10000 });
+  // 文章数在同步完成后才显示，轮询等待非零的「N 篇」。
+  const hasArticleCount = () => app.texts().some((t) => /^\d+ 篇$/.test(t) && t !== "0 篇");
+  for (let i = 0; i < 40 && !hasArticleCount(); i++) await app.wait(250);
+  expect(hasArticleCount()).toBe(true);
   expect(app.shows("text:当前频道暂无内容")).toBe(false);
 
   // 3. Open full-page 发现页, verify 乔木精选推荐栏目 + 视频与播客精选 + 中文精选 RSS

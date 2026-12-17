@@ -438,6 +438,12 @@ sipApi.saveSettings = async (patch) => {
   return { providers: [], subcast: {}, sip: savedSipCfg } as unknown as UnifiedSettings;
 };
 
+// 启动约 4.5 秒后的后台自动刷新会用原生接口返回的 personalFeeds 覆盖列表。
+// 这里让刷新只返回本夹具当前的合成订阅，避免被隔离数据目录里的真实（空）数据库或
+// 同一进程 cargo test 写入的样例订阅替换，保证夹具在整个测试期间保持离线隔离。
+sipApi.refreshPersonal = async () => ({ count: 0, added: 0, personalFeeds: personalList });
+sipApi.refreshSocial = async () => ({ count: 0, added: 0, personalFeeds: personalList });
+
 sipApi.updateQiaomuSource = async (p) => {
   qiaomuList = qiaomuList.map((s) => {
     if (s.id !== p.id) return s;
