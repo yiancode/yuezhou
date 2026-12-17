@@ -601,7 +601,7 @@ export function MediaWorkspace() {
       det.transcript &&
       det.transcript.segments.length > 0 &&
       subMode() !== "en" &&
-      sipSettings().autoTranslateSubtitles !== false &&
+      sipSettings().autoTranslateSubtitles === true &&
       !autoTranslatedIds.has(det.episode.id)
     ) {
       const hasZh = Boolean(det.zh && det.zh.some((line) => Boolean(line && line.trim())));

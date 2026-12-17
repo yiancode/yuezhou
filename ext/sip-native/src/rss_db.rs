@@ -279,9 +279,10 @@ pub struct SipSettings {
     pub auto_generate_deep: bool,
     #[serde(default)]
     pub auto_generate_guide: bool,
-    #[serde(default = "default_true")]
+    // 自动翻译默认关闭（2026-12-17 用户决定）；旧配置缺少该字段时同样视为关闭。
+    #[serde(default)]
     pub auto_translate_subtitles: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub auto_translate_titles: bool,
     #[serde(default = "default_true")]
     pub auto_bilingual: bool,
@@ -372,8 +373,8 @@ impl Default for SipSettings {
             auto_generate_cards: false,
             auto_generate_deep: false,
             auto_generate_guide: false,
-            auto_translate_subtitles: true,
-            auto_translate_titles: true,
+            auto_translate_subtitles: false,
+            auto_translate_titles: false,
             auto_bilingual: true,
             bilingual_default_mode: default_bilingual_mode(),
             bilingual_order: default_bilingual_order(),

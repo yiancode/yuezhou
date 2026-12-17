@@ -70,7 +70,7 @@ export function createWalkTranslation(e: Extract<Encounter, { kind: "article" | 
       if (!disposed) busy.set(false);
     }
   }
-  const auto = sipSettings().autoTranslateTitles !== false && !id.startsWith("obsdoc:");
+  const auto = sipSettings().autoTranslateTitles === true && !id.startsWith("obsdoc:");
   const timer = auto && missing() ? setTimeout(() => void translate(), 200) : null;
   cleanup(() => {
     disposed = true;

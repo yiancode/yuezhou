@@ -492,10 +492,10 @@ export function SettingsAiPanel() {
               <SettingsSwitchRow
                 title="外语字幕自动翻译"
                 desc="打开英文视频或播客字幕时自动生成中文对照"
-                checked={() => sipSettings().autoTranslateSubtitles !== false}
+                checked={() => sipSettings().autoTranslateSubtitles === true}
                 onToggle={() =>
                   void updateSipTypography({
-                    autoTranslateSubtitles: !(sipSettings().autoTranslateSubtitles !== false),
+                    autoTranslateSubtitles: !(sipSettings().autoTranslateSubtitles === true),
                   })
                 }
               />
@@ -503,10 +503,10 @@ export function SettingsAiPanel() {
                 borderedTop
                 title="外语标题自动双语"
                 desc="翻译信息流与节目标题，以及随机漫步的标题和简介"
-                checked={() => sipSettings().autoTranslateTitles !== false}
+                checked={() => sipSettings().autoTranslateTitles === true}
                 onToggle={() =>
                   void updateSipTypography({
-                    autoTranslateTitles: !(sipSettings().autoTranslateTitles !== false),
+                    autoTranslateTitles: !(sipSettings().autoTranslateTitles === true),
                   })
                 }
               />
