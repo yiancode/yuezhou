@@ -1525,6 +1525,7 @@ impl RssDb {
 
     pub fn set_personal_feed_error(&self, id: &str, err: Option<&str>) -> Result<()> {
         let now = chrono::Utc::now().timestamp_millis();
+        let err = err.map(crate::credential_vault::redact);
         self.conn.execute(
             "UPDATE personal_feeds SET last_error = ?2, updated_at = ?3 WHERE id = ?1",
             params![id, err, now],

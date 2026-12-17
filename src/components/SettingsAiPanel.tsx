@@ -85,6 +85,13 @@ export function SettingsAiPanel() {
     imageModel.set(typeof sub().imageModel === "string" ? String(sub().imageModel) : "");
   });
 
+  const credentialNote = computed(() => {
+    const store = unifiedSettings()?.credentialStore;
+    if (store?.problem) return `无法访问系统钥匙串，密钥不会被保存：${store.problem}`;
+    if (store && !store.persistent) return "当前为隔离的开发/测试数据目录：密钥只保存在内存中，退出后清除。";
+    return "API Key 保存在系统钥匙串（macOS 钥匙串），不写入设置文件、日志或导出内容。";
+  });
+
   const activeTab = () => {
     const cur = settingsSubTab();
     return cur === "scenarios" || cur === "prompts" || cur === "automation" ? cur : "engines";
@@ -397,8 +404,8 @@ export function SettingsAiPanel() {
             )}
           </If>
 
-          <Text class="text-[11px] text-muted-foreground">
-            API Key 只保存在本机，不会写入日志、导出文件或同步数据。
+          <Text testID="ai-endpoint-key-storage" class="text-[11px] text-muted-foreground">
+            {credentialNote()}
           </Text>
 
           <View class="flex-row items-center justify-between pt-1">

@@ -23,6 +23,7 @@ dom_smoothie = "0.20"
 htmd = "0.8"
 hex = "0.4"
 flate2 = "1"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 notify = "6"
 once_cell = "1"

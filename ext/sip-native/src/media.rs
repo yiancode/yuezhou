@@ -1728,6 +1728,11 @@ pub fn get_unified_settings(state: &SipState) -> Result<Value> {
         "localTts": local_tts_status,
         "crispasrInstalled": crispasr_installed,
         "hasImageCustomKey": llm::get_key("image.custom").is_some(),
+        "credentialStore": {
+            "backend": state.credentials.backend_label(),
+            "persistent": state.credentials.is_persistent(),
+            "problem": state.credentials.unavailable_reason(),
+        },
         "dataDir": state.data_dir.to_string_lossy(),
         "subcastDataDir": state.subcast.data.to_string_lossy(),
     }))
@@ -1756,7 +1761,7 @@ pub fn save_unified_settings(state: &SipState, payload: &Value) -> Result<Value>
             key_obj.get("key").and_then(Value::as_str),
         ) {
             if !provider.is_empty() {
-                // Save to local 0600 keys.local.json + env var so dev/test builds never trigger macOS Keychain prompts
+                // Stored in the system keychain vault (credential_vault.rs), never in settings or env vars.
                 state.set_local_api_key(provider, key.trim())?;
             }
         }

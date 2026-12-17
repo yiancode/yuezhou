@@ -285,6 +285,7 @@ fn make_test_state(dir: &Path) -> SipState {
         BookAssetServer::start(&rt, Arc::clone(&book_db), dir.to_path_buf())
             .unwrap();
     let subcast = Arc::new(subcast_core::ctx::CoreCtx::open(Some(dir.join("subcast.db"))).unwrap());
+    let credentials = crate::credential_vault::CredentialVault::in_memory();
     SipState {
         rt,
         rss_db: Mutex::new(rss_db),
@@ -297,7 +298,8 @@ fn make_test_state(dir: &Path) -> SipState {
         streams: Arc::new(Mutex::new(HashMap::new())),
         stream_statuses: Arc::new(Mutex::new(HashMap::new())),
         translate_handles: Arc::new(Mutex::new(HashMap::new())),
-        local_keys: Mutex::new(HashMap::new()),
+        local_keys: credentials.cache(),
+        credentials,
         preview_articles: Arc::new(Mutex::new(HashMap::new())),
         preview_order: Arc::new(Mutex::new(std::collections::VecDeque::new())),
         data_dir: dir.to_path_buf(),

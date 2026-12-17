@@ -16,6 +16,7 @@ mod book_server;
 mod book_tools;
 mod book_webdav;
 pub mod brand;
+pub mod credential_vault;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod cohere_worker;
 mod cohere;
@@ -84,7 +85,8 @@ pub struct SipEngine;
 impl SipEngine {
     /// Dispatches a JSON-RPC request off the UI thread and returns the JSON response string.
     pub async fn request(route: String, body: String) -> Result<String, String> {
-        blocking(move || router::dispatch(&route, &body).map_err(|e| format!("{e:#}")))
+        // Errors reach the UI as text: mask anything credential-shaped (URLs with keys, cookies, tokens).
+        blocking(move || router::dispatch(&route, &body).map_err(|e| crate::credential_vault::redact(&format!("{e:#}"))))
             .await
             .map_err(|e| e.to_string())?
     }

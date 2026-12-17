@@ -45,7 +45,10 @@ pub struct SipState {
     pub streams: Arc<Mutex<HashMap<String, String>>>,
     pub stream_statuses: Arc<Mutex<HashMap<String, String>>>,
     pub translate_handles: Arc<Mutex<HashMap<String, tokio::task::AbortHandle>>>,
-    pub local_keys: Mutex<HashMap<String, String>>,
+    /// Credential cache (API keys, cookies, tokens) backed by `credentials`; read it, but change it only via
+    /// `set_local_api_key` so the keychain stays in step.
+    pub local_keys: Arc<Mutex<HashMap<String, String>>>,
+    pub credentials: Arc<crate::credential_vault::CredentialVault>,
     pub preview_articles: Arc<Mutex<HashMap<String, RssArticle>>>,
     pub preview_order: Arc<Mutex<VecDeque<String>>>,
     pub data_dir: PathBuf,
@@ -87,40 +90,6 @@ fn should_upgrade_preview_article(existing: &RssArticle, incoming: &RssArticle) 
     new_html_len > cur_html_len || (missing_meta && has_new_meta)
 }
 
-fn env_var_name_for_provider(provider: &str) -> String {
-    let suffix: String = provider
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_uppercase()
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    format!("SUBCAST_API_KEY_{suffix}")
-}
-
-fn load_local_keys_file(data_dir: &std::path::Path) -> HashMap<String, String> {
-    let path = data_dir.join("keys.local.json");
-    let Ok(raw) = std::fs::read_to_string(&path) else {
-        return HashMap::new();
-    };
-    serde_json::from_str::<HashMap<String, String>>(&raw).unwrap_or_default()
-}
-
-fn save_local_keys_file(data_dir: &std::path::Path, map: &HashMap<String, String>) -> Result<()> {
-    let path = data_dir.join("keys.local.json");
-    let body = serde_json::to_string_pretty(map)?;
-    std::fs::write(&path, body)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-    }
-    Ok(())
-}
-
 static STATE: OnceCell<Arc<SipState>> = OnceCell::new();
 
 pub fn sip_data_dir() -> Result<PathBuf> {
@@ -145,21 +114,26 @@ impl SipState {
                     .build()?;
                 let data_dir = sip_data_dir()?;
                 std::fs::create_dir_all(&data_dir)?;
-                // Skip macOS Keychain prompts during local dev/test unless SIP_USE_KEYCHAIN=1 is set.
-                // Keys saved in Sip live in 0600 `keys.local.json` and are exported to SUBCAST_API_KEY_* env vars.
-                let use_keychain = std::env::var("SIP_USE_KEYCHAIN")
-                    .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
-                subcast_core::llm::set_no_keychain(!use_keychain);
-                let local_keys = load_local_keys_file(&data_dir);
-                for (provider, secret) in &local_keys {
-                    if !secret.trim().is_empty() {
-                        let var = env_var_name_for_provider(provider);
-                        // SAFETY: Executed once during process singleton initialization before worker tasks read keys.
-                        unsafe {
-                            std::env::set_var(&var, secret.trim());
-                        }
-                    }
-                }
+                // Credentials live in one system-keychain item (memory-only for isolated dev/test data dirs).
+                // The upstream plaintext `keys.local.json` is imported, verified and then scrubbed; secrets are
+                // never exported to environment variables, so child processes (yt-dlp, ffmpeg…) cannot see them.
+                let (credentials, migration) = crate::credential_vault::CredentialVault::open(
+                    crate::credential_vault::CredentialVault::backend_from_env(crate::brand::KEYCHAIN_SERVICE),
+                    &data_dir,
+                );
+                eprintln!(
+                    "[credentials] store={} persistent={} slots={} legacy_file={} imported={} removed={}{}",
+                    credentials.backend_label(),
+                    credentials.is_persistent(),
+                    credentials.cache().lock().len(),
+                    migration.found,
+                    migration.imported,
+                    migration.file_removed,
+                    migration.note.as_deref().map(|n| format!(" note={n}")).unwrap_or_default(),
+                );
+                subcast_core::llm::set_no_keychain(true);
+                subcast_core::llm::install_secret_store(credentials.clone());
+                let local_keys = credentials.cache();
                 let rss_db_path = data_dir.join("sip-rss.db");
                 let rss_db = RssDb::open(&rss_db_path)?;
                 let mut rss_readers = Vec::with_capacity(3);
@@ -212,22 +186,12 @@ impl SipState {
                     streams: Arc::new(Mutex::new(HashMap::new())),
                     stream_statuses: Arc::new(Mutex::new(HashMap::new())),
                     translate_handles: Arc::new(Mutex::new(HashMap::new())),
-                    local_keys: Mutex::new(local_keys),
+                    local_keys,
+                    credentials,
                     preview_articles: Arc::new(Mutex::new(HashMap::new())),
                     preview_order: Arc::new(Mutex::new(VecDeque::new())),
                     data_dir,
                 });
-                let hook_state = Arc::clone(&arc);
-                subcast_core::llm::set_key_persist_hook(Arc::new(move |provider, secret| {
-                    let mut guard = hook_state.local_keys.lock();
-                    let trimmed = secret.trim();
-                    if trimmed.is_empty() {
-                        guard.remove(provider);
-                    } else {
-                        guard.insert(provider.to_string(), trimmed.to_string());
-                    }
-                    let _ = save_local_keys_file(&hook_state.data_dir, &guard);
-                }));
                 subcast_core::asr::set_cookie_provider(Box::new(|| {
                     Box::pin(async {
                         tokio::task::spawn_blocking(crate::wk_cookies::write_youtube_temp_cookie_file)
@@ -296,24 +260,9 @@ impl SipState {
         }
     }
 
+    /// Stores (empty value: removes) one credential in the system keychain vault.
     pub fn set_local_api_key(&self, provider: &str, key: &str) -> Result<()> {
-        let mut guard = self.local_keys.lock();
-        let trimmed = key.trim();
-        let var = env_var_name_for_provider(provider);
-        if trimmed.is_empty() {
-            guard.remove(provider);
-            // SAFETY: Protected by local_keys mutex; only updates SUBCAST_API_KEY_* vars.
-            unsafe {
-                std::env::remove_var(&var);
-            }
-        } else {
-            guard.insert(provider.to_string(), trimmed.to_string());
-            // SAFETY: Protected by local_keys mutex; only updates SUBCAST_API_KEY_* vars.
-            unsafe {
-                std::env::set_var(&var, trimmed);
-            }
-        }
-        save_local_keys_file(&self.data_dir, &guard)
+        self.credentials.set_secret(provider, key)
     }
 
     pub fn update_task(
@@ -332,9 +281,9 @@ impl SipState {
             kind: kind.to_string(),
             stage: stage.to_string(),
             progress: progress.clamp(0.0, 1.0),
-            message: message.into(),
+            message: crate::credential_vault::redact(&message.into()),
             done,
-            error,
+            error: error.map(|e| crate::credential_vault::redact(&e)),
             updated_at: now,
         };
         {

@@ -992,6 +992,8 @@ export interface UnifiedSettings {
   localTts?: Record<string, unknown>;
   crispasrInstalled?: boolean;
   hasImageCustomKey?: boolean;
+  /** Where credentials live: "keychain" (system keychain vault) or "memory" (isolated dev/test run). */
+  credentialStore?: { backend: string; persistent: boolean; problem?: string | null };
   dataDir?: string;
   subcastDataDir?: string;
 }

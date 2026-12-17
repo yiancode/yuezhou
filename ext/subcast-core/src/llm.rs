@@ -1,5 +1,6 @@
 //! Streaming chat with the user's own model service: OpenAI-compatible `/chat/completions` (DeepSeek, SiliconFlow,
-//! OpenRouter, Ollama, OpenAI, Kimi…) or Anthropic's Messages API. Keys live in the system keychain.
+//! OpenRouter, Ollama, OpenAI, Kimi…) or Anthropic's Messages API. Keys live in the host's secret store
+//! (`install_secret_store`; Sip: one macOS Keychain item) or, without one, in the system keychain.
 //!
 //! Prefix caching: OpenAI-compatible services (DeepSeek, OpenAI) cache an identical prefix by themselves, so the
 //! front end keeps each episode's translation system prompt byte-stable (ai.ts `translationSystem`). Anthropic
@@ -19,6 +20,25 @@ static KEY_PERSIST_HOOK: OnceLock<Arc<dyn Fn(&str, &str) + Send + Sync>> = OnceL
 
 pub fn set_no_keychain(skip: bool) {
     NO_KEYCHAIN.store(skip, Ordering::Relaxed);
+}
+
+/// Where the host keeps credentials (API keys, tokens, cookies). Once installed, `get_key` / `set_key` go only
+/// through it: nothing is exported to environment variables (child processes would inherit them) and this
+/// crate's own keychain service is not used.
+pub trait SecretStore: Send + Sync {
+    fn get(&self, slot: &str) -> Option<String>;
+    fn set(&self, slot: &str, value: &str) -> Result<()>;
+}
+
+static SECRET_STORE: OnceLock<Arc<dyn SecretStore>> = OnceLock::new();
+
+/// Installs the host's credential store (Sip: one macOS Keychain item, see `credential_vault.rs`).
+pub fn install_secret_store(store: Arc<dyn SecretStore>) {
+    let _ = SECRET_STORE.set(store);
+}
+
+fn secret_store() -> Option<&'static Arc<dyn SecretStore>> {
+    SECRET_STORE.get()
 }
 
 /// Register a host persistence hook (e.g. Sip's `keys.local.json`) so runtime OAuth token
@@ -82,6 +102,9 @@ fn macos_delete_keychain(provider: &str) {
 }
 
 pub fn set_key(provider: &str, key: &str) -> Result<()> {
+    if let Some(store) = secret_store() {
+        return store.set(provider, key.trim());
+    }
     let var = env_var_name(provider);
     let trimmed = key.trim();
     // Keep process env in sync immediately so subsequent `get_key` reads the rotated token.
@@ -175,6 +198,15 @@ fn env_key_for(provider: &str) -> Option<String> {
 }
 
 pub fn get_key(provider: &str) -> Option<String> {
+    if let Some(store) = secret_store() {
+        // The host store is authoritative; an explicit env var (e.g. SUBCAST_API_KEY_CUSTOM) still works as a
+        // developer override when the store has nothing for that slot.
+        return store
+            .get(provider)
+            .map(|k| k.trim().to_string())
+            .filter(|k| !k.is_empty())
+            .or_else(|| env_key_for(provider));
+    }
     if let Some(v) = env_key_for(provider) {
         return Some(v);
     }
@@ -189,6 +221,11 @@ pub fn get_key(provider: &str) -> Option<String> {
 }
 
 pub fn key_source(provider: &str) -> Option<&'static str> {
+    if let Some(store) = secret_store() {
+        if store.get(provider).is_some_and(|k| !k.trim().is_empty()) {
+            return Some("keychain");
+        }
+    }
     if env_key_for(provider).is_some() {
         return Some("env");
     }
@@ -209,8 +246,7 @@ pub fn key_source(provider: &str) -> Option<&'static str> {
 /// Any stable value passes; a per-install id from the keychain gives the best cache affinity.
 fn opencode_session() -> &'static str {
     static ID: once_cell::sync::Lazy<String> = once_cell::sync::Lazy::new(|| {
-        let entry = keyring::Entry::new(KEYRING_SERVICE, "opencode-session").ok();
-        if let Some(v) = entry.as_ref().and_then(|e| e.get_password().ok()).filter(|v| !v.is_empty()) { return v; }
+        if let Some(v) = get_key("opencode-session").filter(|v| !v.is_empty()) { return v; }
         let v = uuid::Uuid::new_v4().to_string();
         let _ = set_key("opencode-session", &v);
         v

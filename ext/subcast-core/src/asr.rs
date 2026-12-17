@@ -820,14 +820,24 @@ where
     }
     if let Some(provider) = COOKIE_PROVIDER.get() {
         if let Some(jar) = provider().await {
-            let mut args = vec!["--cookies".into(), jar.to_string_lossy().into_owned()];
+            // The jar holds login cookies: remove it even when the job is cancelled mid-way.
+            let jar = RemoveOnDrop(jar);
+            let mut args = vec!["--cookies".into(), jar.0.to_string_lossy().into_owned()];
             args.extend(extra_tail);
             let r = job(args).await;
-            let _ = std::fs::remove_file(&jar);
             return Some((true, r));
         }
     }
     None
+}
+
+/// Deletes a temporary credential file when dropped.
+struct RemoveOnDrop(std::path::PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 /// Runs a yt-dlp job and, when YouTube answers with bot-check, SABR/403, or missing formats, tries alternate
