@@ -7,7 +7,7 @@
   "slug": "yuezhou",
   "appIcon": "brand/app-icon.png",
   "logo": "brand/logo.png",
-  "sourceUrl": "",
+  "sourceUrl": "https://github.com/yiancode/yuezhou",
   "upstream": {
     "name": "Sip · 细品",
     "version": "0.3.7",

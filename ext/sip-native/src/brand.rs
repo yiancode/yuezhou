@@ -14,7 +14,7 @@ pub const SLUG: &str = "yuezhou";
 pub const KEYCHAIN_SERVICE: &str = "app.yuezhou.reader.credentials";
 pub const LOGO_PNG: &[u8] = include_bytes!("../../../brand/logo.png");
 /// Where this build's source is published (AGPL); empty until decided.
-pub const SOURCE_URL: &str = "";
+pub const SOURCE_URL: &str = "https://github.com/yiancode/yuezhou";
 
 pub const UPSTREAM_NAME: &str = "Sip · 细品";
 pub const UPSTREAM_VERSION: &str = "0.3.7";

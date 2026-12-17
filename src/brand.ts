@@ -12,7 +12,7 @@ export const BRAND = {
   windowTitle: "阅舟",
   bundleId: "app.yuezhou.reader",
   slug: "yuezhou",
-  sourceUrl: "",
+  sourceUrl: "https://github.com/yiancode/yuezhou",
   upstream: {
     name: "Sip · 细品",
     version: "0.3.7",
