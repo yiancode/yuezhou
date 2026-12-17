@@ -2,7 +2,7 @@
 
 本分支 v1 只支持 **macOS · Apple 芯片（arm64）**。安装包需要在 Mac 上构建：本仓库的开发环境是 Linux，无法生成 `.app` / `.dmg`。
 
-> 名称与图标目前是占位：**ReaderNext**，bundle id `app.readernext.desktop`。改名只需修改 `brand/brand.json` 并替换 `brand/app-icon.png`、`brand/logo.png`，然后运行 `python3 scripts/apply-brand.py`。
+> 产品名「阅舟」（英文 YueZhou），bundle id `app.yuezhou.reader`。改名只需修改 `brand/brand.json` 并替换 `brand/app-icon.png`（再用 `python3 scripts/derive-logo.py` 生成 `brand/logo.png`），然后运行 `python3 scripts/apply-brand.py`。
 
 ## 1. 准备环境（一次）
 
@@ -27,8 +27,8 @@ bash scripts/package-macos.sh
 
 产物：
 
-- `dist/ReaderNext-0.1.0-macos-arm64.dmg`
-- `dist/ReaderNext-0.1.0-macos-arm64.dmg.sha256`
+- `dist/YueZhou-0.1.0-macos-arm64.dmg`
+- `dist/YueZhou-0.1.0-macos-arm64.dmg.sha256`
 
 可选环境变量：
 
@@ -47,30 +47,30 @@ bash scripts/package-macos.sh
 
 ## 3. 安装
 
-1. 双击打开 DMG，把 **ReaderNext** 拖进「应用程序」。
+1. 双击打开 DMG，把 **阅舟**（YueZhou.app）拖进「应用程序」。
 2. 首次打开：
    - 在**构建它的那台 Mac** 上直接打开即可。
    - 从别的电脑拷贝过来的 DMG（ad-hoc 签名、未公证）会被 Gatekeeper 拦下。请在「应用程序」里**右键 → 打开 → 打开**，或在「系统设置 → 隐私与安全性」里点「仍要打开」。也可以在终端执行：
      ```sh
-     xattr -dr com.apple.quarantine /Applications/ReaderNext.app
+     xattr -dr com.apple.quarantine /Applications/YueZhou.app
      ```
-3. 校验安装包（可选）：`shasum -a 256 -c ReaderNext-0.1.0-macos-arm64.dmg.sha256`
+3. 校验安装包（可选）：`shasum -a 256 -c YueZhou-0.1.0-macos-arm64.dmg.sha256`
 
 ### 钥匙串提示
 
-所有凭据（AI API Key、各平台登录凭证、WordPress 应用密码、知识星球登录 token、WebDAV 密码等）保存在登录钥匙串的一个条目里：服务名 `app.readernext.desktop.credentials`，账户 `vault`。
+所有凭据（AI API Key、各平台登录凭证、WordPress 应用密码、知识星球登录 token、WebDAV 密码等）保存在登录钥匙串的一个条目里：服务名 `app.yuezhou.reader.credentials`，账户 `vault`。
 
-- 首次保存凭据时，macOS 可能询问是否允许 ReaderNext 访问钥匙串，请选择「始终允许」。
+- 首次保存凭据时，macOS 可能询问是否允许「阅舟」访问钥匙串，请选择「始终允许」。
 - ad-hoc 签名的应用**每次重新构建后签名都会变化**，macOS 会再次询问，同样选择「始终允许」即可。改用固定的 Developer ID 证书（`SIGN_ID`）签名可以避免反复询问。
-- 可以在「钥匙串访问」里搜索 `app.readernext.desktop.credentials` 查看或删除该条目；删除后应用里的所有登录都会失效。
+- 可以在「钥匙串访问」里搜索 `app.yuezhou.reader.credentials` 查看或删除该条目；删除后应用里的所有登录都会失效。
 
 ## 4. 数据位置
 
 | 内容 | 位置 |
 | --- | --- |
-| 阅读数据、订阅、笔记、设置（SQLite） | `~/Library/Application Support/app.readernext.desktop/` |
+| 阅读数据、订阅、笔记、设置（SQLite） | `~/Library/Application Support/app.yuezhou.reader/` |
 | 音视频 / 字幕 / 生词核心数据 | 同目录下 `media-core/` |
-| 凭据 | 登录钥匙串，服务名 `app.readernext.desktop.credentials` |
+| 凭据 | 登录钥匙串，服务名 `app.yuezhou.reader.credentials` |
 
 本应用与上游 Sip 的数据目录和钥匙串条目相互独立：不会读取上游 Sip 的订阅和登录信息。如果同一目录里存在旧版明文 `keys.local.json`，首次启动时会导入钥匙串、校验后删除（见 [SECURITY.md](../SECURITY.md)）。
 
@@ -78,6 +78,6 @@ bash scripts/package-macos.sh
 
 ## 5. 卸载
 
-1. 删除 `/Applications/ReaderNext.app`。
-2. 删除数据目录 `~/Library/Application Support/app.readernext.desktop/`。
-3. 在「钥匙串访问」中删除 `app.readernext.desktop.credentials`。
+1. 删除 `/Applications/YueZhou.app`。
+2. 删除数据目录 `~/Library/Application Support/app.yuezhou.reader/`。
+3. 在「钥匙串访问」中删除 `app.yuezhou.reader.credentials`。

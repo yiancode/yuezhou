@@ -36,7 +36,7 @@ fn default_true() -> bool {
 }
 
 fn default_remote_dir() -> String {
-    "/SipBooks".to_string()
+    format!("/{}Books", crate::brand::APP_NAME)
 }
 
 fn default_preset() -> String {

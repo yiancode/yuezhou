@@ -4,7 +4,7 @@
 
 Report security issues privately to [@vista8](https://x.com/vista8) with the version, impact and minimal reproduction. Keep credentials, personal content and vulnerability details out of public issues.
 
-> 本仓库是基于 Sip v0.3.7 修改的派生版本（占位名 ReaderNext）。本分支自身的漏洞报告渠道待维护者确定；上游 Sip 的问题请按上面的方式联系上游维护者。
+> 本仓库是基于 Sip v0.3.7 修改的派生版本「阅舟」（YueZhou）。本分支自身的漏洞报告渠道待维护者确定；上游 Sip 的问题请按上面的方式联系上游维护者。
 
 - 凭据（AI API Key、各平台登录 Cookie / Token、微信读书 Key、WebDAV 密码等）只保存在系统钥匙串里的一个条目中（[credential_vault.rs](ext/sip-native/src/credential_vault.rs)，服务名见 `brand/brand.json` 的 bundle id + `.credentials`），内存中只有缓存，不再写入 `keys.local.json`，也不再导出成环境变量。启动时若发现上游遗留的明文 `keys.local.json`，会导入钥匙串、读回校验一致后用零覆写并删除；钥匙串不可用时文件原样保留且不会被改写，新凭据也不会被保存。
 - 设置了 `SIP_DATA_DIR`（隔离的开发/测试数据目录）或 `SIP_CREDENTIAL_STORE=memory` 时，凭据只存在内存中，不读写钥匙串；`SIP_CREDENTIAL_STORE=keychain` 可强制使用钥匙串。

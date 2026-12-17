@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on crate::{llm, net}, tokio::net::TcpListener, reqwest, ring (RS256 JWKS verification), sha2, base64, uuid, chrono, serde_json
- * [OUTPUT]: exports OAuthKind, ChatGptCredentials, start_oauth_login, cancel_oauth_login, oauth_status, sign_out_oauth, ensure_chatgpt_access_token, build_chatgpt_responses_body
+ * [OUTPUT]: exports OAuthKind, ChatGptCredentials, start_oauth_login, cancel_oauth_login, oauth_status, sign_out_oauth, ensure_chatgpt_access_token, build_chatgpt_responses_body, set_app_identity（宿主产品名与主页：授权页、密钥标签与本机回调页使用，未设置时为 SubCast）
  * [POS]: Unified OAuth 2.0 PKCE loopback authentication engine in subcast-core powering ChatGPT (SIWC), TokenDance (词元跳动), and OpenRouter one-click login
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -27,6 +27,26 @@ const OPENAI_RESOURCE: &str = "https://api.openai.com/v1";
 const OPENAI_SCOPE: &str =
     "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
 const OAUTH_HOST_KEY: &str = "sip-oauth-host-id";
+
+/// Product name and homepage the host shows to OAuth providers (consent page, key label) and on the
+/// loopback callback page. Set once at startup by the host app; standalone builds fall back to "SubCast".
+static APP_IDENTITY: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
+
+pub fn set_app_identity(name: &str, url: &str) {
+    let _ = APP_IDENTITY.set((name.trim().to_string(), url.trim().to_string()));
+}
+
+fn app_label() -> &'static str {
+    APP_IDENTITY.get().map(|(n, _)| n.as_str()).filter(|n| !n.is_empty()).unwrap_or("SubCast")
+}
+
+fn app_url() -> &'static str {
+    APP_IDENTITY.get().map(|(_, u)| u.as_str()).filter(|u| !u.is_empty()).unwrap_or("https://github.com/joeseesun/sip")
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OAuthKind {
@@ -214,7 +234,7 @@ pub fn build_authorization_url(
                 ("code_challenge_method", "S256".to_string()),
             ];
             if existing.is_none() {
-                params.insert(1, ("agent_name_hint", "Sip".to_string()));
+                params.insert(1, ("agent_name_hint", app_label().to_string()));
             }
             let qs = params
                 .into_iter()
@@ -224,16 +244,18 @@ pub fn build_authorization_url(
             format!("{OPENAI_ISSUER}/api/accounts/authorize?{qs}")
         }
         OAuthKind::OpenRouter => format!(
-            "https://openrouter.ai/auth?callback_url={}&code_challenge={}&code_challenge_method=S256&state={}&key_label=Sip",
+            "https://openrouter.ai/auth?callback_url={}&code_challenge={}&code_challenge_method=S256&state={}&key_label={}",
             enc(redirect_uri),
             enc(challenge),
             enc(state),
+            enc(app_label()),
         ),
         OAuthKind::TokenDance => format!(
-            "https://tokendance.space/auth?callback_url={}&code_challenge={}&code_challenge_method=S256&app_url={}&key_name=Sip",
+            "https://tokendance.space/auth?callback_url={}&code_challenge={}&code_challenge_method=S256&app_url={}&key_name={}",
             enc(redirect_uri),
             enc(challenge),
-            enc("https://github.com/joeseesun/sip"),
+            enc(app_url()),
+            enc(app_label()),
         ),
     }
 }
@@ -332,10 +354,11 @@ async fn listen_for_callback(
 
         let has_error = params.contains_key("error");
         let code_ok = params.get("code").is_some_and(|v| v.len() == 1 && !v[0].is_empty());
+        let label = html_escape(app_label());
         let body = if !has_error && code_ok {
-            "<!doctype html><meta charset=\"utf-8\"><title>Sip 授权完成</title><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#faf9f6;color:#1f1d1a\"><div style=\"text-align:center;padding:32px;border-radius:16px;background:#fff;border:1px solid #e7e2d8;max-width:380px\"><h2 style=\"margin:0 0 8px;font-size:18px\">授权已完成</h2><p style=\"margin:0;font-size:14px;color:#6c665d\">可以关闭此页面并返回 Sip。</p></div></body>"
+            format!("<!doctype html><meta charset=\"utf-8\"><title>{label} 授权完成</title><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#faf9f6;color:#1f1d1a\"><div style=\"text-align:center;padding:32px;border-radius:16px;background:#fff;border:1px solid #e7e2d8;max-width:380px\"><h2 style=\"margin:0 0 8px;font-size:18px\">授权已完成</h2><p style=\"margin:0;font-size:14px;color:#6c665d\">可以关闭此页面并返回 {label}。</p></div></body>")
         } else {
-            "<!doctype html><meta charset=\"utf-8\"><title>Sip 授权未完成</title><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#faf9f6;color:#1f1d1a\"><div style=\"text-align:center;padding:32px;border-radius:16px;background:#fff;border:1px solid #e7e2d8;max-width:380px\"><h2 style=\"margin:0 0 8px;font-size:18px\">授权未完成</h2><p style=\"margin:0;font-size:14px;color:#6c665d\">请返回 Sip 重试。</p></div></body>"
+            format!("<!doctype html><meta charset=\"utf-8\"><title>{label} 授权未完成</title><body style=\"font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#faf9f6;color:#1f1d1a\"><div style=\"text-align:center;padding:32px;border-radius:16px;background:#fff;border:1px solid #e7e2d8;max-width:380px\"><h2 style=\"margin:0 0 8px;font-size:18px\">授权未完成</h2><p style=\"margin:0;font-size:14px;color:#6c665d\">请返回 {label} 重试。</p></div></body>")
         };
         let resp = format!(
             "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -892,7 +915,7 @@ mod tests {
             None,
         );
         assert!(td.starts_with("https://tokendance.space/auth?"));
-        assert!(td.contains("key_name=Sip"));
+        assert!(td.contains(&format!("key_name={}", urlencoding::encode(app_label()))));
 
         let or = build_authorization_url(
             OAuthKind::OpenRouter,
@@ -904,7 +927,7 @@ mod tests {
             None,
         );
         assert!(or.starts_with("https://openrouter.ai/auth?"));
-        assert!(or.contains("key_label=Sip"));
+        assert!(or.contains(&format!("key_label={}", urlencoding::encode(app_label()))));
     }
 
     #[test]

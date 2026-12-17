@@ -507,7 +507,7 @@ pub fn delete_vocab_word(state: &SipState, id: &str) -> Result<Value> {
 pub async fn export_vocab_anki(state: &SipState) -> Result<Value> {
     let dir = dirs::download_dir().unwrap_or_else(|| state.data_dir.clone());
     let path = dir.join(format!("{}-Vocab.apkg", crate::brand::SLUG));
-    let count = vocab::export_anki_from_book(&state.subcast, &path, &crate::book_ai::anki_default_deck(), "SipVocab", false).await?;
+    let count = vocab::export_anki_from_book(&state.subcast, &path, &crate::book_ai::anki_default_deck(), &format!("{}Vocab", crate::brand::APP_NAME), false).await?;
     Ok(json!({
         "count": count,
         "path": path.to_string_lossy(),

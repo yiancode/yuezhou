@@ -1,6 +1,6 @@
 # 发布 Sip · 细品 / Releasing Sip
 
-> ⚠️ 本文件是**上游 Sip** 的发布手册，签名身份、公证配置和 GitHub 仓库都属于上游作者。本分支（ReaderNext 占位名）**不要**按本文发布，也不要运行 `scripts/release.sh`；本机打包请看 [BUILD-MACOS.md](BUILD-MACOS.md)。
+> ⚠️ 本文件是**上游 Sip** 的发布手册，签名身份、公证配置和 GitHub 仓库都属于上游作者。本分支（阅舟 YueZhou）**不要**按本文发布，也不要运行 `scripts/release.sh`；本机打包请看 [BUILD-MACOS.md](BUILD-MACOS.md)。
 
 
 Sip 的正式发布与 Apple 公证（Notarization）操作手册。发布前先对照本手册核对签名、公证、增量包与线上校验，流程变更时同步更新本文与 [scripts/release.sh](../scripts/release.sh)。

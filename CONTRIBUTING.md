@@ -1,4 +1,4 @@
-# 参与 Sip / Contributing
+# 参与阅舟 / Contributing
 
 请用中文或英文提交 Issue 和 PR。大改前先说明使用场景。请使用合成数据复现，不要附上个人书库、登录资料或完整日志。安全问题请看 [SECURITY.md](SECURITY.md)。
 
@@ -24,7 +24,7 @@ cargo test --locked --manifest-path ext/sip-native/Cargo.toml
 
 ## 可选：重建离线资源 / Optional asset rebuild
 
-常规构建无需 Node.js。更新离线脚本时，在独立的空父目录下准备 Sip 和下列依赖。以下命令从 Sip 根目录执行，假定已完成 `nsh check`。使用 Node.js 24、npm 和本机 Chrome。Joka 的本地目录名沿用 `joka-mobile`。
+常规构建无需 Node.js。更新离线脚本时，在独立的空父目录下准备本仓库和下列依赖。以下命令从本仓库根目录执行，假定已完成 `nsh check`。使用 Node.js 24、npm 和本机 Chrome。Joka 的本地目录名沿用 `joka-mobile`。
 
 ```sh
 git clone https://github.com/joeseesun/qiaomu-reader.git ../qiaomu-reader

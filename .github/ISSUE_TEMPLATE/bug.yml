@@ -4,7 +4,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Sip 版本、macOS 版本与芯片 / Versions and chip
+      label: 阅舟版本、macOS 版本与芯片 / Versions and chip
     validations:
       required: true
   - type: textarea

@@ -87,9 +87,9 @@ jobs:
         run: |
           nsh package --target windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $zip = Get-ChildItem -Path ".nsh\out" -Filter "Sip-*-windows-x86_64.zip" | Select-Object -First 1
+          $zip = Get-ChildItem -Path ".nsh\out" -Filter "*-windows-x86_64.zip" | Select-Object -First 1
           if (-not $zip) {
-            Write-Error "Expected Sip-*-windows-x86_64.zip in .nsh\out, found:"
+            Write-Error "Expected <app name>-*-windows-x86_64.zip in .nsh\out, found:"
             Get-ChildItem -Path ".nsh\out"
             exit 1
           }
@@ -106,7 +106,7 @@ jobs:
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Sip-windows-x86_64
+          name: windows-x86_64
           path: |
             ${{ steps.pkg.outputs.zip_path }}
             ${{ steps.pkg.outputs.sha_path }}

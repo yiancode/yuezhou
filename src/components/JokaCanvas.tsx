@@ -1,12 +1,13 @@
 /**
  * [INPUT]: 本机书籍服务提供 Joka 页面。WKWebView 的消息桥传递金句和 PNG。
- * [OUTPUT]: createJokaCanvas 为单个海报工作台提供 Host 和 render（透传离线字体自动回退霞鹜文楷的 `fallbackFont` 标记）。
+ * [OUTPUT]: createJokaCanvas 为单个海报工作台提供 Host 和 render（透传离线字体自动回退霞鹜文楷的 `fallbackFont` 标记）。海报署名由 payload.brandName（品牌英文名）提供。
  * [POS]: 仅在第一次请求时加载。新的参数取代旧任务，过期结果不能覆盖预览。超时可重试，禁止换模板。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { cleanup, signal, WebView, type WebViewRef } from "nsh";
 import { sipApi } from "../api/client";
 import { bookServer } from "../store/bookStore";
+import { BRAND } from "../brand";
 import type { PosterResult } from "../types";
 
 type Input = Parameters<typeof sipApi.renderPoster>[0];
@@ -23,7 +24,7 @@ export function createJokaCanvas() {
     view=null;
   });
   function dispatch() {
-    if(view && ready && job) view.postMessage(JSON.stringify({type:"render",ticket:job.ticket,payload:job.payload}));
+    if(view && ready && job) view.postMessage(JSON.stringify({type:"render",ticket:job.ticket,payload:{...job.payload,brandName:BRAND.name}}));
   }
   function receive(e:{data:string}){
     let msg:Record<string,any>;

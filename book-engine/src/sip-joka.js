@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Joka 的原版 Canvas 渲染器、主题目录、灵感画廊、组合生成器及 Sip 本机字体。
  * [OUTPUT]: 生成原尺寸 PNG；可选字体离线或拉取失败时自动清理失败缓存并回退内嵌霞鹜文楷出图。构建脚本复用同一入口生成模板缩略图。
- * [POS]: 只接收宿主发来的金句。无网络字体，不向页面插入用户文本。
+ * [POS]: 只接收宿主发来的金句与署名（payload.brandName，由宿主按品牌传入）。无网络字体，不向页面插入用户文本。注意：本仓库的 ext/sip-native/assets/sip-joka.js.gz 在无法重建时对同一行做了等价修补，下次用 build-joka.mjs 重建即与源码一致。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { renderPosterCanvas } from "../../../joka-mobile/src/core/renderer";
@@ -111,7 +111,7 @@ async function render(p) {
     }),
     bookmarkRibbon:false,panguSpacing:false,
   };
-  const author={...DEFAULT_AUTHOR,enabled:p.showLogo,name:"Sip",showDate:false};
+  const author={...DEFAULT_AUTHOR,enabled:p.showLogo,name:String(p.brandName||""),showDate:false};
   const url=/^https?:\/\//.test(p.shareUrl)?p.shareUrl:"";
   const res=renderPosterCanvas({
     text, attribution:[p.episodeTitle,p.timeLabel].filter(Boolean).join("   ·   "), kicker:p.showTitle,

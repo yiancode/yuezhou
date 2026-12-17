@@ -65,7 +65,7 @@ const PERSONAS: { from: number; name: string; line: string }[] = [
   { from: 9, name: "上午派", line: "你把一天最清醒的专注留给了学习。" },
   { from: 12, name: "午后漫步者", line: "午饭之后，是你和文章、播客与书页的约会。" },
   { from: 17, name: "归途听客", line: "暮色降临，你在归途里把碎片时间织成完整思考。" },
-  { from: 20, name: "夜航者", line: "夜里安静，最适合把一本好书或一期长对谈细品完。" },
+  { from: 20, name: "夜航者", line: "夜里安静，最适合把一本好书或一期长对谈慢慢品完。" },
 ];
 
 function personaOf(h: number) {
@@ -566,7 +566,7 @@ export function StatsView(props: { embedded?: boolean } = {}) {
                       >
                         {st().totals.totalSeconds >= 60
                           ? `${rangeLabel()}，你在${BRAND_NAME}沉浸学习了 ${formatSpan(st().totals.totalSeconds)}，相当于 ${equivalentCopy(st().totals.totalSeconds).text}。`
-                          : `${rangeLabel()}已留下 ${st().totals.articlesRead + st().totals.socialRead + st().totals.highlights + st().vocab.total} 条跨模态知识足迹，继续细品，这里会越来越丰厚。`}
+                          : `${rangeLabel()}已留下 ${st().totals.articlesRead + st().totals.socialRead + st().totals.highlights + st().vocab.total} 条跨模态知识足迹，继续品读，这里会越来越丰厚。`}
                       </Text>
                       <View class="flex-row flex-wrap items-center gap-3">
                         <If when={st().totals.estimatedForeignWords >= 300}>

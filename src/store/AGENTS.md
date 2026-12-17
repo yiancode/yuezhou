@@ -8,7 +8,7 @@ walk.ts: 短暂复用书摘。原生层管理过期时间。与词卡共用生�
 
 walkTranslation.ts: 提供查词原文、显示语言和摘要翻译请求。保护本地笔记。
 
-transcription.ts: 从模型清单和服务状态生成转写参数。Cohere 使用 Sip 独立偏好。
+transcription.ts: 从模型清单和服务状态生成转写参数。Cohere 使用本应用独立偏好。
 
 playback.ts: 转发查找字幕动作。 有序字幕二分定位。乱序时顺序查找。接收 SipShell 的快捷键。区分单双击，跟踪系统窗口模式和全屏控制条。
 

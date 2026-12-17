@@ -42,6 +42,9 @@ import { ENGLISH_LEVEL_OPTIONS } from "../utils/difficultWords";
 import { SubtitleStyleEditor } from "./SubtitleStyleEditor";
 import { BRAND_NAME } from "../brand";
 
+/** Same default the native card exporter uses (`cards.rs`: ~/Downloads/<中文品牌名>卡片). */
+const DEFAULT_CARD_DIR = `~/Downloads/${BRAND_NAME}卡片`;
+
 export function SettingsReadingSection() {
   const s = sipSettings;
   const cfg = unifiedSettings()?.sip;
@@ -839,7 +842,7 @@ export function SettingsReadingSection() {
               <Text class="text-[11.5px] font-medium text-muted-foreground">知识卡片导出目录</Text>
               <View
                 onPress={() =>
-                  void sipApi.openSystemPath(cardDirInput().trim() || "~/Downloads/Sip卡片")
+                  void sipApi.openSystemPath(cardDirInput().trim() || DEFAULT_CARD_DIR)
                 }
                 role="button"
                 style={{ cursor: "pointer" }}
@@ -853,7 +856,7 @@ export function SettingsReadingSection() {
                 <Input
                   testID="reading-card-dir-input"
                   value={cardDirInput()}
-                  placeholder="~/Downloads/Sip卡片"
+                  placeholder={DEFAULT_CARD_DIR}
                   onChange={(e) => cardDirInput.set(e.value)}
                   class="text-[12.5px] text-foreground"
                 />

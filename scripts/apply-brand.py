@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: brand/brand.json（产品名、中文名、窗口标题、bundle id、图标路径、上游信息）。
-# [OUTPUT]: 改写 nsh.json 的 name/id/icon/window.title，生成 src/brand.ts 与 ext/sip-native/src/brand.rs。
+# [OUTPUT]: 改写 nsh.json 的 name/id/icon/window.title，生成 src/brand.ts 与 ext/sip-native/src/brand.rs（含 SOURCE_URL）。
 # [POS]: 品牌唯一替换入口。定名后只改 brand.json（及 brand/ 下两张 PNG），再运行本脚本。--check 只校验不写入。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """Apply brand/brand.json to every place the build reads a product name, id or icon."""
@@ -81,7 +81,7 @@ def render_rs(b):
     up = b.get("upstream", {})
     return f'''/**
  * [INPUT]: brand/brand.json via scripts/apply-brand.py（生成文件，勿手改）
- * [OUTPUT]: exports APP_NAME/APP_NAME_ZH/WINDOW_TITLE/BUNDLE_ID/SLUG/KEYCHAIN_SERVICE/LOGO_PNG 与上游声明常量
+ * [OUTPUT]: exports APP_NAME/APP_NAME_ZH/WINDOW_TITLE/BUNDLE_ID/SLUG/KEYCHAIN_SERVICE/LOGO_PNG/SOURCE_URL 与上游声明常量
  * [POS]: sip-native 端唯一品牌来源：数据目录、钥匙串服务名、用户可见文案与导出文件名都引用这里。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -94,6 +94,8 @@ pub const SLUG: &str = {lit(b["slug"])};
 /// macOS Keychain service that holds this app's credential vault.
 pub const KEYCHAIN_SERVICE: &str = {lit(b["bundleId"] + ".credentials")};
 pub const LOGO_PNG: &[u8] = include_bytes!({lit(logo)});
+/// Where this build's source is published (AGPL); empty until decided.
+pub const SOURCE_URL: &str = {lit(b.get("sourceUrl", ""))};
 
 pub const UPSTREAM_NAME: &str = {lit(up.get("name", ""))};
 pub const UPSTREAM_VERSION: &str = {lit(up.get("version", ""))};

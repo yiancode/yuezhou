@@ -21,7 +21,10 @@ import { SIP_ACCENT } from "../utils/tokens";
 import { ArtToggle } from "./ArtControls";
 import { Check, Cloud, ExternalLink, FolderOpen, Ico, RefreshCw } from "./Icons";
 import { SipButton } from "./SipButton";
-import { BRAND_NAME } from "../brand";
+import { BRAND, BRAND_NAME } from "../brand";
+
+/** Same default as the native side (`book_webdav.rs` default_remote_dir): /<英文品牌名>Books. */
+const DEFAULT_REMOTE_DIR = `/${BRAND.name}Books`;
 
 const NUTSTORE_DAV_URL = "https://dav.jianguoyun.com/dav/";
 const NUTSTORE_SAFETY_URL = "https://www.jianguoyun.com/#/safety";
@@ -148,7 +151,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
   const preset = signal<string>("nutstore");
   const url = signal(NUTSTORE_DAV_URL);
   const showNutstoreUrl = signal(false);
-  const remoteDir = signal("/SipBooks");
+  const remoteDir = signal(DEFAULT_REMOTE_DIR);
   const username = signal("");
   const password = signal("");
   const enabled = signal(true);
@@ -189,7 +192,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
     preset.set(nextPreset);
     url.set(st.config.url || (nextPreset === "nutstore" ? NUTSTORE_DAV_URL : ""));
     showNutstoreUrl.set(Boolean(st.config.url && st.config.url !== NUTSTORE_DAV_URL));
-    remoteDir.set(st.config.remoteDir || "/SipBooks");
+    remoteDir.set(st.config.remoteDir || DEFAULT_REMOTE_DIR);
     username.set(st.config.username || "");
     password.set("");
     enabled.set(st.configured ? st.config.enabled : true);
@@ -270,7 +273,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
           : await sipApi.testWebDav({
               mode: "webdav",
               url: url().trim(),
-              remoteDir: remoteDir().trim() || "/SipBooks",
+              remoteDir: remoteDir().trim() || DEFAULT_REMOTE_DIR,
               username: username().trim(),
               password: password() || undefined,
             });
@@ -304,7 +307,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
               mode: "webdav" as const,
               preset: preset(),
               url: url().trim(),
-              remoteDir: remoteDir().trim() || "/SipBooks",
+              remoteDir: remoteDir().trim() || DEFAULT_REMOTE_DIR,
               username: username().trim(),
               password: password() || undefined,
               autoSync: autoSync(),
@@ -431,7 +434,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
       const name = st.config.localFolderLabel || "云盘文件夹";
       return `${name} · ${synced}`;
     }
-    return `${presetLabel(st.config.preset)} · ${st.config.remoteDir || "/SipBooks"} · ${synced}`;
+    return `${presetLabel(st.config.preset)} · ${st.config.remoteDir || DEFAULT_REMOTE_DIR} · ${synced}`;
   };
 
   const wrapperCls = props.inDialog
@@ -714,7 +717,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
                         testID="webdav-dir-input"
                         value={remoteDir()}
                         onChange={(e) => remoteDir.set(e.value)}
-                        placeholder="/SipBooks"
+                        placeholder={DEFAULT_REMOTE_DIR}
                         class={fieldCls}
                       />
                     </View>
@@ -760,7 +763,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
                         testID="webdav-dir-input"
                         value={remoteDir()}
                         onChange={(e) => remoteDir.set(e.value)}
-                        placeholder="/SipBooks"
+                        placeholder={DEFAULT_REMOTE_DIR}
                         class={fieldCls}
                       />
                     </View>

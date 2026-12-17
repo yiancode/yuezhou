@@ -306,7 +306,7 @@ pub fn detect_cloud_folders() -> Vec<DetectedCloudFolder> {
         if !base.is_dir() {
             return;
         }
-        let target = base.join("SipBooks");
+        let target = base.join(format!("{}Books", crate::brand::APP_NAME));
         let path_str = target.to_string_lossy().to_string();
         if !seen_paths.insert(path_str.clone()) {
             return;

@@ -17,7 +17,7 @@ const WHITE: Rgba = Rgba(255, 253, 245, 255);
 const RED: Rgba = Rgba(188, 52, 35, 255);
 const GOLD: Rgba = Rgba(222, 182, 116, 255);
 static LOGO: Lazy<Pixmap> = Lazy::new(|| {
-    Pixmap::decode_png(crate::book_server::SIP_LOGO_PNG).expect("Sip logo")
+    Pixmap::decode_png(crate::book_server::SIP_LOGO_PNG).expect("brand logo")
 });
 
 fn polygon(pm: &mut Pixmap, points: &[(f32, f32)], color: Rgba) {

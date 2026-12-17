@@ -1,9 +1,9 @@
 # Sip 第三方声明 / Third-party notices
 
-> **派生版本说明 / Modified version**：本仓库（占位名 ReaderNext）基于 [Sip · 细品 v0.3.7](https://github.com/joeseesun/sip/tree/v0.3.7)（commit 82eb15a）修改，修改部分同样按 AGPL-3.0-only 授权。主要修改：品牌集中到 `brand/`（不使用 Sip 名称与标志）、AI 与翻译只走用户自配的 OpenAI 兼容接口、凭据改存系统钥匙串、社区共享默认关闭、新增 WordPress 与知识星球订阅、移除在线更新通道。完整记录见 git 历史。以下上游版权与第三方声明保持原样。
+> **派生版本说明 / Modified version**：本仓库「阅舟」（YueZhou）基于 [Sip · 细品 v0.3.7](https://github.com/joeseesun/sip/tree/v0.3.7)（commit 82eb15a）修改，修改部分同样按 AGPL-3.0-only 授权。主要修改：品牌集中到 `brand/`（不使用 Sip 名称与标志）、AI 与翻译只走用户自配的 OpenAI 兼容接口、凭据改存系统钥匙串、社区共享默认关闭、新增 WordPress 与知识星球订阅、移除在线更新通道。完整记录见 git 历史。以下上游版权与第三方声明保持原样。
 > This repository is a modified version of Sip v0.3.7 by 向阳乔木, licensed AGPL-3.0-only like the original. Upstream copyright and third-party notices below are kept unchanged.
 >
-> 本分支新增的平台图标 `assets/platforms/zsxq.png`、`assets/platforms/wordpress.png` 与 `brand/` 下的占位图标由脚本生成（`scripts/make-platform-glyphs.py`、`scripts/make-placeholder-icon.py`），不含第三方商标。「WordPress」「知识星球」为其各自权利人的名称，本软件仅用于标示可连接的服务。
+> 本分支新增的平台图标 `assets/platforms/zsxq.png`、`assets/platforms/wordpress.png` 由脚本生成（`scripts/make-platform-glyphs.py`），不含第三方商标。`brand/app-icon.png` 是本分支「阅舟」图标，由本分支维护者提供；`brand/logo.png` 由 `scripts/derive-logo.py` 从它等比缩放生成。二者均不使用上游 Sip 的名称或标志。「WordPress」「知识星球」为其各自权利人的名称，本软件仅用于标示可连接的服务。
 
 Copyright © 2026 向阳乔木。Sip 自有代码按 [AGPL-3.0-only](LICENSE) 授权。下列组件与内容保留原许可。Sip’s source license does not relicense third-party code, books, typefaces, artwork, services or user content.
 

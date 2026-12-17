@@ -190,7 +190,8 @@ pub fn start_x_oauth_pkce(state: Arc<SipState>, client_id: &str) -> Result<Value
             let color = if ok { "#16A34A" } else { "#DC2626" };
             let title = if ok { format!("{} 已连接 X 书签", crate::brand::APP_NAME_ZH) } else { "X 授权未完成".to_string() };
             let body = format!(
-                "<!doctype html><html><head><meta charset='utf-8'><title>{title}</title></head><body style='font-family:-apple-system,sans-serif;max-width:460px;margin:80px auto;padding:24px;color:#181715;'><h2 style='color:{color};'>{title}</h2><p style='line-height:1.6;color:#555;'>{msg}</p><p style='font-size:13px;color:#888;'>你可以关闭此浏览器标签页并回到 Sip。</p></body></html>"
+                "<!doctype html><html><head><meta charset='utf-8'><title>{title}</title></head><body style='font-family:-apple-system,sans-serif;max-width:460px;margin:80px auto;padding:24px;color:#181715;'><h2 style='color:{color};'>{title}</h2><p style='line-height:1.6;color:#555;'>{msg}</p><p style='font-size:13px;color:#888;'>你可以关闭此浏览器标签页并回到 {brand}。</p></body></html>",
+                brand = crate::brand::APP_NAME_ZH
             );
             format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

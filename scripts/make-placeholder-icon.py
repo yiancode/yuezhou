@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # [INPUT]: 无。纯 Python（zlib + struct），不依赖 PIL。
 # [OUTPUT]: brand/app-icon.png（1024，macOS 图标留白）与 brand/logo.png（512，应用内标志）。
-# [POS]: 品牌名与图标定稿前的中性占位图标生成器。定稿后直接替换这两张 PNG 即可，无需再运行本脚本。
+# [POS]: 品牌名与图标定稿前使用的中性占位图标生成器。现已由「阅舟」图标取代（brand/app-icon.png，logo 用 derive-logo.py 生成）；勿再运行，否则会覆盖正式图标。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """Draw a neutral placeholder icon: a rounded square with a plain open book."""
 import os

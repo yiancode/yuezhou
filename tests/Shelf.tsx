@@ -125,7 +125,7 @@ let mockWebDav: WebDavStatus = {
     {
       id: "icloud",
       label: "iCloud 云盘",
-      path: "/Users/test/Library/Mobile Documents/com~apple~CloudDocs/SipBooks",
+      path: "/Users/test/Library/Mobile Documents/com~apple~CloudDocs/YueZhouBooks",
       exists: true,
       bookCount: 2,
     },
@@ -137,7 +137,7 @@ let mockWebDav: WebDavStatus = {
     localFolderLabel: "",
     preset: "nutstore",
     url: "",
-    remoteDir: "/SipBooks",
+    remoteDir: "/YueZhouBooks",
     username: "",
     autoSync: true,
     onDemandDownload: true,
@@ -217,7 +217,7 @@ sipApi.browseWebDavDir = async (relPath = "") => {
     return {
       path: "",
       parentPath: null,
-      rootLabel: "/SipBooks",
+      rootLabel: "/YueZhouBooks",
       items: [
         { name: "历史", relPath: "历史", isDir: true, format: "", size: 0, inLibrary: false, localBookId: null },
       ],
@@ -226,7 +226,7 @@ sipApi.browseWebDavDir = async (relPath = "") => {
   return {
     path: "历史",
     parentPath: "",
-    rootLabel: "/SipBooks",
+    rootLabel: "/YueZhouBooks",
     items: [
       {
         name: "资治通鉴.epub",

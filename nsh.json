@@ -1,11 +1,11 @@
 {
-  "name": "ReaderNext",
-  "id": "app.readernext.desktop",
+  "name": "YueZhou",
+  "id": "app.yuezhou.reader",
   "icon": "brand/app-icon.png",
   "version": "0.1.0",
   "build": 1,
   "window": {
-    "title": "ReaderNext",
+    "title": "阅舟",
     "defaultSize": {
       "width": 1380,
       "height": 860

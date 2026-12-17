@@ -7,11 +7,11 @@
 import brandLogoAsset from "../brand/logo.png";
 
 export const BRAND = {
-  name: "ReaderNext",
-  nameZh: "ReaderNext",
-  windowTitle: "ReaderNext",
-  bundleId: "app.readernext.desktop",
-  slug: "readernext",
+  name: "YueZhou",
+  nameZh: "阅舟",
+  windowTitle: "阅舟",
+  bundleId: "app.yuezhou.reader",
+  slug: "yuezhou",
   sourceUrl: "",
   upstream: {
     name: "Sip · 细品",

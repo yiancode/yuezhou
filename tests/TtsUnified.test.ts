@@ -104,7 +104,7 @@ test("speechFingerprint + progress resume matches exact content and resets when 
 });
 
 test("estimateWordMarks spreads duration across CJK/Latin tokens and binary searches accurately", () => {
-  const marks = estimateWordMarks("细品慢读，Hello world。", 4.0);
+  const marks = estimateWordMarks("慢慢品读，Hello world。", 4.0);
   expect(marks.length).toBeGreaterThan(4);
   expect(marks[0].from).toBe(0);
   expect(Math.abs(marks[marks.length - 1].to - 4.0)).toBeLessThan(0.001);

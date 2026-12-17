@@ -98,7 +98,7 @@ sipApi.subscribeSocial = async (input) => {
 };
 
 mount(() => (
-  <Window id="main" title="ReaderNext" defaultSize={{ width: 1380, height: 860 }} titleBar={{ style: "hidden", height: 36 }}>
+  <Window id="main" title="阅舟" defaultSize={{ width: 1380, height: 860 }} titleBar={{ style: "hidden", height: 36 }}>
     <SipShell />
   </Window>
 ));

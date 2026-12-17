@@ -454,7 +454,7 @@ export class SipTtsController {
    * Lossless voice audition: suspends current reading session (if any), plays sample,
    * and restores the previous session in paused state when finished or stopped.
    */
-  startPreview(profile: TtsProfile, sampleText = "细品慢读，不离开书页，留下一条真正有用的笔记。"): void {
+  startPreview(profile: TtsProfile, sampleText = "慢慢品读，不离开书页，留下一条真正有用的笔记。"): void {
     const previewKey = `${profile.engine}:${profile.voice}`;
     if (this.ownerId() === PREVIEW_OWNER_ID && this.previewingVoice() === previewKey && this.state() !== "ended") {
       this.stopPreview();

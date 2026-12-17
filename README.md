@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="brand/logo.png" width="84" alt="ReaderNext 占位标志">
+  <img src="brand/logo.png" width="84" alt="阅舟标志">
 </p>
-<h1 align="center">ReaderNext（占位名）</h1>
+<h1 align="center">阅舟 YueZhou</h1>
 <p align="center">
   RSS、社交动态、视频播客与电子书的 AI 学习阅读客户端 · macOS（Apple 芯片）
 </p>
@@ -10,7 +10,7 @@
 > 界面与功能以 Sip v0.3.7 为基准。上游版权与许可声明完整保留：见 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md) 与 [licenses/](licenses/)。
 > 本分支是独立的派生版本，与上游作者无关，请不要向上游反馈本分支的问题。上游原始说明保存在 [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md)。
 
-名称与图标尚未定稿：当前用占位名 **ReaderNext**、bundle id `app.readernext.desktop` 和中性占位图标。它们集中在 [brand/brand.json](brand/brand.json)，修改后运行 `python3 scripts/apply-brand.py` 即可同步到 `nsh.json`、`src/brand.ts` 和 `ext/sip-native/src/brand.rs`。
+产品名「阅舟」（英文 YueZhou），bundle id `app.yuezhou.reader`。名称、窗口标题、bundle id 与图标集中在 [brand/brand.json](brand/brand.json) 和 `brand/` 下的两张 PNG，修改后运行 `python3 scripts/apply-brand.py` 即可同步到 `nsh.json`、`src/brand.ts` 和 `ext/sip-native/src/brand.rs`；应用内标志由 `python3 scripts/derive-logo.py` 从应用图标生成。
 
 ## 与上游 Sip v0.3.7 的区别
 
@@ -29,10 +29,10 @@
 
 ```sh
 bash scripts/package-macos.sh
-# 产物：dist/ReaderNext-<版本>-macos-arm64.dmg 及 .sha256
+# 产物：dist/YueZhou-<版本>-macos-arm64.dmg 及 .sha256
 ```
 
-打开 DMG，把 ReaderNext 拖进「应用程序」。安装包默认是 ad-hoc 签名、未经 Apple 公证：从其他电脑拷贝来的安装包首次打开时，请右键 → 打开。
+打开 DMG，把「阅舟」（YueZhou.app）拖进「应用程序」。安装包默认是 ad-hoc 签名、未经 Apple 公证：从其他电脑拷贝来的安装包首次打开时，请右键 → 打开。
 
 开发时可直接运行：
 

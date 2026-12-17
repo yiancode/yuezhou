@@ -168,7 +168,7 @@ char *sip_render_html_to_pdf(const char *html_utf8, const char *title_utf8, cons
     }
 
     NSString *html = [NSString stringWithUTF8String:html_utf8];
-    NSString *title = title_utf8 ? [NSString stringWithUTF8String:title_utf8] : @"Sip 导出";
+    NSString *title = title_utf8 ? [NSString stringWithUTF8String:title_utf8] : @"导出";
     NSString *destPath = [NSString stringWithUTF8String:dest_path_utf8];
     if (!html || !destPath) {
         return strdup("无效的 UTF-8 内容或路径");
@@ -176,7 +176,7 @@ char *sip_render_html_to_pdf(const char *html_utf8, const char *title_utf8, cons
 
     dispatch_semaphore_t sem = dispatch_semaphore_create(0);
     __block SipPdfRenderer *renderer = [[SipPdfRenderer alloc] init];
-    renderer.titleStr = title ?: @"Sip 导出";
+    renderer.titleStr = title ?: @"导出";
     renderer.destPathStr = destPath;
     renderer.sem = sem;
 

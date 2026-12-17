@@ -133,6 +133,10 @@ impl SipState {
                 );
                 subcast_core::llm::set_no_keychain(true);
                 subcast_core::llm::install_secret_store(credentials.clone());
+                subcast_core::oauth::set_app_identity(
+                    crate::brand::APP_NAME_ZH,
+                    if crate::brand::SOURCE_URL.is_empty() { crate::brand::UPSTREAM_URL } else { crate::brand::SOURCE_URL },
+                );
                 let local_keys = credentials.cache();
                 let rss_db_path = data_dir.join("sip-rss.db");
                 let rss_db = RssDb::open(&rss_db_path)?;

@@ -163,7 +163,7 @@ pub async fn archive_article_offline(state: &SipState, article_id: &str) -> Resu
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{title_esc} · Sip 离线归档</title>
+<title>{title_esc} · {brand_name} 离线归档</title>
 <style>
   :root {{ color-scheme: light dark; }}
   body {{
