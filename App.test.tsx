@@ -165,8 +165,12 @@ test("Sip (细品) E2E 2: SubCast Underline Tabs, Aa In-Video Bilingual Overlay,
   await app.waitFor("text:选文工具栏");
   for(const place of ["bar","more","off"])await app.waitFor("id:tool-quote-"+place);
   await app.press("id:settings-nav-ai");
-  await app.waitFor("text:本机 AI Agent");
-  expect(app.shows("text:一键切 DeepSeek")).toBe(true);
+  await app.waitFor("id:ai-endpoint-card");
+  await app.waitFor("text:OpenAI 兼容接口");
+  await app.waitFor("id:ai-endpoint-base-url");
+  await app.waitFor("id:ai-endpoint-model");
+  expect(app.shows("text:本机 AI Agent")).toBe(false);
+  expect(app.shows("text:一键切 DeepSeek")).toBe(false);
   await app.press("id:settings-tab-scenarios");
   await app.waitFor("text:按场景分配模型");
   await app.press("id:settings-tab-automation");

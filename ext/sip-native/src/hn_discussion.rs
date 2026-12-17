@@ -398,7 +398,7 @@ pub async fn generate_hn_discussion_summary(
             settings::resolve_translate_provider(&state.subcast, None, None)
                 .filter(settings::provider_ready)
         })
-        .ok_or_else(|| anyhow!("请先在「设置 → AI 模型」中配置模型，再生成中文讨论速读"))?;
+        .ok_or_else(|| anyhow!(settings::AI_NOT_CONFIGURED))?;
 
     let best_ids: HashSet<String> = select_best_comments(&bundle.comments, &bundle.translations, 6)
         .into_iter()
@@ -529,6 +529,9 @@ pub async fn translate_hn_comments(
             force,
         )
         .await;
+        if engine == "unconfigured" && results.iter().all(Option::is_none) {
+            return Err(anyhow!(settings::AI_NOT_CONFIGURED));
+        }
         for (idx, maybe_zh) in pending_indices.into_iter().zip(results) {
             if let Some(zh) = maybe_zh {
                 let cid = bundle.comments[idx].id.clone();

@@ -52,7 +52,7 @@ export function ChatModelPicker() {
     }
   });
 
-  const currentProviderId = computed(() => activeChatProviderId() || "deepseek");
+  const currentProviderId = computed(() => activeChatProviderId() || "custom");
 
   const currentResolvedModel = computed(() => {
     const pid = currentProviderId();

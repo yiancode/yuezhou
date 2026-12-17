@@ -2320,17 +2320,6 @@ export function MediaWorkspace() {
                       <View
                         onPress={() => {
                           moreMenuOpen.set(false);
-                          void translateActiveEpisode(det().episode.id, "google");
-                        }}
-                        role="button"
-                        class="flex-row items-center gap-2 rounded-lg px-2.5 py-2 active:bg-muted"
-                      >
-                        <Ico icon={Languages} size={13} class="text-muted-foreground" />
-                        <Text class="text-[12px] text-foreground">用免费翻译重译中文</Text>
-                      </View>
-                      <View
-                        onPress={() => {
-                          moreMenuOpen.set(false);
                           void translateActiveEpisode(det().episode.id, "llm");
                         }}
                         role="button"

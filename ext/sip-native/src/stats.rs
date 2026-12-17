@@ -1118,7 +1118,7 @@ pub async fn generate_portrait(
                 .ok()
                 .filter(settings::provider_ready)
         })
-        .ok_or_else(|| anyhow!("请先在「设置 → AI 模型与本机工具」配置模型 API Key 后再生成跨模态学习画像"))?;
+        .ok_or_else(|| anyhow!(settings::AI_NOT_CONFIGURED))?;
 
     let range_label = match range {
         "week" => "近 7 天",

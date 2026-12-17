@@ -521,14 +521,21 @@ export async function resetTypographyScope(scope: "article" | "read" | "chat" | 
   notify("已恢复默认排版");
 }
 
-/** Returns true when at least one AI provider (with key or keyless like Magpie/Ollama) OR a ready local CLI Agent is available. */
-export const hasAiReady = computed<boolean>(() => {
-  const u = unifiedSettings();
-  const hasProviderReady = Boolean(u?.providers?.some((p) => p.hasKey || !p.needsKey));
-  const hasReadyAgent = localAgents().some((a) => a.login === "ready");
-  const pickedAgent = activeChatProviderId().startsWith("cli-");
-  return hasProviderReady || hasReadyAgent || pickedAgent;
-});
+/** The only AI service: the user's own OpenAI-compatible endpoint (subcast-core USER_PROVIDER_ID). */
+export const USER_AI_PROVIDER = "custom";
+
+/** True once the user's OpenAI-compatible endpoint has a Base URL, a model name and a saved API Key. */
+export function isUserAiConfigured(u: UnifiedSettings | null): boolean {
+  const p = u?.providers?.find((x) => x.id === USER_AI_PROVIDER);
+  const saved =
+    ((u?.subcast?.providers as Record<string, Record<string, unknown>> | undefined) ?? {})[USER_AI_PROVIDER] ?? {};
+  const baseUrl = typeof saved.baseUrl === "string" ? saved.baseUrl.trim() : "";
+  const model = typeof saved.model === "string" ? saved.model.trim() : "";
+  return Boolean(p?.hasKey && baseUrl && model);
+}
+
+/** AI and translation run only on the user's endpoint; no keyless services or local CLI agents. */
+export const hasAiReady = computed<boolean>(() => isUserAiConfigured(unifiedSettings()));
 
 // ── Stream List State ─────────────────────────────────────────────────────────
 export const articles = signal<RssArticle[]>([]);
@@ -818,7 +825,7 @@ export function resolveScenarioModelLabel(scenario: "chat" | "article" | "guide"
   const defP =
     explicitDef ||
     (typeof sub.chatProvider === "string" ? sub.chatProvider.trim() : "") ||
-    "deepseek";
+    USER_AI_PROVIDER;
   const defM = explicitDef
     ? (typeof sub.defaultModel === "string" ? sub.defaultModel.trim() : "")
     : (typeof sub.defaultModel === "string" && sub.defaultModel.trim()) ||
@@ -1038,34 +1045,19 @@ export async function reloadSettings() {
 }
 
 export function isProviderReadyInSettings(s: UnifiedSettings | null, pid: string): boolean {
+  // Every provider id (including legacy ones in old settings) resolves to the user's endpoint in the backend.
   if (!pid) return false;
-  if (pid.startsWith("cli-")) {
-    const agents = localAgents();
-    if (agents.length === 0) return true;
-    return agents.some((a) => a.id === pid && a.login !== "needsLogin");
-  }
-  const p = s?.providers?.find((x) => x.id === pid);
-  return Boolean(p && (p.hasKey || !p.needsKey));
+  return isUserAiConfigured(s);
 }
 
 function syncChatModelFromSettings(s: UnifiedSettings) {
+  // Chat always runs on the user's endpoint; only the model can differ (chat scenario model, else default).
   const sub = s.subcast as Record<string, unknown>;
-  const rawChatP = typeof sub.chatProvider === "string" ? sub.chatProvider.trim() : "";
-  const rawDefP =
-    typeof sub.defaultProvider === "string" && sub.defaultProvider.trim()
-      ? sub.defaultProvider.trim()
-      : "deepseek";
-  const useChatP =
-    Boolean(rawChatP) && (isProviderReadyInSettings(s, rawChatP) || !isProviderReadyInSettings(s, rawDefP));
-  const pid = useChatP ? rawChatP : rawDefP;
-  const rawChatM = typeof sub.chatModel === "string" ? sub.chatModel.trim() : "";
-  const rawDefM = typeof sub.defaultModel === "string" ? sub.defaultModel.trim() : "";
-  const mdl = useChatP ? rawChatM : rawDefM;
-  const cur = activeChatProviderId();
-  if (!cur || (!isProviderReadyInSettings(s, cur) && isProviderReadyInSettings(s, pid))) {
-    activeChatProviderId.set(pid);
-    activeChatModel.set(mdl);
-  }
+  const savedProvs = (sub.providers as Record<string, Record<string, unknown>> | undefined) ?? {};
+  const pick = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const mdl = pick(sub.chatModel) || pick(sub.defaultModel) || pick(savedProvs[USER_AI_PROVIDER]?.model);
+  activeChatProviderId.set(USER_AI_PROVIDER);
+  activeChatModel.set(mdl);
 }
 
 export async function scanLocalAgents(quiet = true) {
@@ -3617,9 +3609,7 @@ export async function translateActiveEpisode(
     auxiliaryModelHealth.reportSuccess("subtitleTranslate");
     if (!quiet && !res.alreadyRunning) {
       const label =
-        mode === "google"
-          ? "免费极速翻译"
-          : mode === "llm" && quality === "best"
+        mode === "llm" && quality === "best"
             ? "AI 精翻润色"
             : mode === "llm"
               ? "AI 语境精翻"

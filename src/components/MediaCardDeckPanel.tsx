@@ -179,7 +179,7 @@ export function MediaCardDeckPanel(props: {
     const defP =
       typeof sub.defaultProvider === "string" && sub.defaultProvider.trim()
         ? sub.defaultProvider.trim()
-        : "deepseek";
+        : "custom";
     const useCardsP =
       Boolean(cardsP) &&
       (isProviderReadyInSettings(u, cardsP) || !isProviderReadyInSettings(u, defP));

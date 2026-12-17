@@ -192,6 +192,8 @@ impl SipState {
                     migrate_legacy_subcast_dir_if_needed(&sip_media_dir);
                     Arc::new(CoreCtx::open(Some(sip_media_dir))?)
                 };
+                // Line translation (subtitles, titles, texts) runs on the user's OpenAI-compatible endpoint.
+                subcast_core::translate::install_llm_backend(&subcast);
                 if let Ok(eff) = subcast_core::settings::load_effective(&subcast) {
                     if let Some(n) = eff["cliMaxConcurrency"].as_u64() {
                         subcast_core::agents::set_max_parallel(n as usize);

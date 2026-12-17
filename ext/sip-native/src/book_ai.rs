@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on state::SipState, book_db, rss_db::HighlightItem, subcast_core::{agents, llm, ops, settings}, reqwest, serde_json
- * [OUTPUT]: exports Book AI Companion streaming Q&A, local note-title extractor, 查词与独立选文翻译（translateOnly）, AnkiConnect client, and Markdown reading-note exporter
+ * [OUTPUT]: exports Book AI Companion streaming Q&A, local note-title extractor, 查词与独立选文翻译（translateOnly）（仅用户自配 OpenAI 兼容接口，单词可回落离线词典）, AnkiConnect client, and Markdown reading-note exporter
  * [POS]: Intelligent reading, lookup, annotation export, and Anki synchronization engine for Sip Ebooks
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -256,7 +256,7 @@ pub async fn ask_book(state: &SipState, payload: &Value) -> Result<Value> {
     }
 }
 
-// ── Selection Lookup & Translation (Google Translate + AI Context-Aware) ─────
+// ── Selection Lookup & Translation (user's OpenAI-compatible endpoint + offline dictionary) ─────
 fn is_lookup_term(text: &str) -> bool {
     let clean = text
         .trim()
@@ -281,140 +281,18 @@ fn looks_chinese(text: &str) -> bool {
     (cjk as f64 / total as f64) > 0.45
 }
 
-fn fallback_target(target: &str) -> &'static str {
-    if target.to_ascii_lowercase().starts_with("zh") {
-        "en"
-    } else {
-        "zh-CN"
-    }
-}
-
-async fn google_translate_direct_once(
-    state: &SipState,
-    text: &str,
-    target: &str,
-) -> Result<(String, String, Vec<Value>, String)> {
-    let url = format!(
-        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={}&dt=t&dt=bd&dt=rm&q={}",
-        urlencoding::encode(target),
-        urlencoding::encode(text)
-    );
-    let resp = state
-        .http()
-        .get(&url)
-        .timeout(std::time::Duration::from_secs(4))
-        .send()
-        .await?;
-    if !resp.status().is_success() {
-        return Err(anyhow!("Google Translate HTTP {}", resp.status()));
-    }
-    let data: Value = resp.json().await?;
-    let detected = data
-        .get(2)
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
-
-    let mut translated = String::new();
-    let mut phonetic = String::new();
-    if let Some(arr) = data.get(0).and_then(Value::as_array) {
-        for seg in arr {
-            if let Some(t) = seg.get(0).and_then(Value::as_str) {
-                translated.push_str(t);
-            }
-            if phonetic.is_empty() {
-                if let Some(p) = seg.get(3).and_then(Value::as_str) {
-                    phonetic = p.to_string();
-                }
-            }
-        }
-    }
-
-    let mut senses = Vec::new();
-    if let Some(dict) = data.get(1).and_then(Value::as_array) {
-        for group in dict.iter().take(4) {
-            let pos = group.get(0).and_then(Value::as_str).unwrap_or("");
-            let terms: Vec<String> = group
-                .get(1)
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(Value::as_str)
-                        .take(5)
-                        .map(String::from)
-                        .collect()
-                })
-                .unwrap_or_default();
-            if !terms.is_empty() {
-                senses.push(json!({ "pos": pos, "def": terms.join("；") }));
-            }
-        }
-    }
-
-    let clean = translated.trim().to_string();
-    if clean.is_empty() {
-        return Err(anyhow!("Google Translate empty response"));
-    }
-    Ok((clean, detected, senses, phonetic))
-}
-
-fn free_engine_label(engine: &str) -> &'static str {
-    match engine.trim().to_ascii_lowercase().as_str() {
-        "microsoft" | "bing" | "edge" => "微软翻译",
-        "google" => "Google 翻译",
-        "google2" => "Google2 翻译",
-        "yandex" | "yandexfree" => "Yandex 翻译",
-        "deepl" | "deeplfree" => "DeepL 免费",
-        _ => "智能免费翻译",
-    }
-}
-
-async fn free_translate_raw(
-    state: &SipState,
-    text: &str,
-    target: &str,
-    engine: &str,
-    is_term: bool,
-) -> Result<(String, String, Vec<Value>, String)> {
-    let parsed_engine = subcast_core::translate::FreeEngine::parse(engine);
-    let want_google_rich =
-        is_term && (parsed_engine == subcast_core::translate::FreeEngine::Google
-            || (parsed_engine == subcast_core::translate::FreeEngine::Auto
-                && !subcast_core::translate::is_endpoint_cooled_down("google_direct")));
-
-    if want_google_rich {
-        match google_translate_direct_once(state, text, target).await {
-            Ok(ok) => return Ok(ok),
-            Err(_) => {
-                subcast_core::translate::mark_endpoint_failed("google_direct");
-            }
-        }
-    }
-
-    // Fast multi-engine translation (Microsoft Edge / Google2 / Google / Relay / Yandex / DeepL Free)
-    if let Ok((translated, detected)) =
-        subcast_core::translate::translate_single_with_engine(text, target, parsed_engine).await
+/// Offline fallback for a single English word into Chinese, from the bundled dictionary (no network).
+/// Returns `(meaning, phonetic)`.
+fn offline_dict_meaning(state: &SipState, text: &str, target: &str) -> Option<(String, String)> {
+    if !target.to_ascii_lowercase().starts_with("zh")
+        || text.contains(' ')
+        || !text.chars().all(|c| c.is_ascii_alphabetic() || c == '-' || c == '\'')
     {
-        let clean = translated.trim().to_string();
-        if !clean.is_empty() {
-            return Ok((clean, detected, Vec::new(), String::new()));
-        }
+        return None;
     }
-
-    // Tier 3: 100% offline bundled SQLite dictionary fallback for single English words -> Chinese
-    if target.to_ascii_lowercase().starts_with("zh")
-        && !text.contains(' ')
-        && text.chars().all(|c| c.is_ascii_alphabetic() || c == '-' || c == '\'')
-    {
-        if let Some(entry) = crate::knowledge::lookup_local_dict(state, text) {
-            let meaning = entry.meaning.trim();
-            if !meaning.is_empty() {
-                return Ok((meaning.to_string(), "en".to_string(), Vec::new(), entry.ipa));
-            }
-        }
-    }
-
-    Err(anyhow!("{}暂不可达，请检查网络或代理设置", free_engine_label(engine)))
+    let entry = crate::knowledge::lookup_local_dict(state, text)?;
+    let meaning = entry.meaning.trim();
+    (!meaning.is_empty()).then(|| (meaning.to_string(), entry.ipa))
 }
 
 pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Value> {
@@ -439,11 +317,6 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .unwrap_or("zh-CN");
-    let engine = payload
-        .get("engine")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("auto");
 
     let is_term = payload.get("translateOnly").and_then(Value::as_bool) != Some(true) && is_lookup_term(text);
     let mut actual_target = requested_target.to_string();
@@ -451,8 +324,10 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
         actual_target = "en".to_string();
     }
 
-    // Try AI engine when explicitly requested and ready (honors bilingualProvider / bilingualModel scenario!)
-    if engine == "ai" {
+    // Lookup and translation use only the user's OpenAI-compatible endpoint (bilingual scenario model when set).
+    // The legacy `engine` field (free web translators) is ignored.
+    let mut ai_error: Option<anyhow::Error> = None;
+    {
         let resolved_opt = crate::media::resolve_scenario_provider(
             &state.subcast,
             "bilingualProvider",
@@ -461,12 +336,10 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
             None,
         )
         .ok()
-        .filter(settings::provider_ready)
-        .or_else(|| {
-            settings::resolve_chat_provider(&state.subcast, None, None)
-                .ok()
-                .filter(settings::provider_ready)
-        });
+        .filter(settings::provider_ready);
+        if resolved_opt.is_none() {
+            ai_error = Some(anyhow!(settings::AI_NOT_CONFIGURED));
+        }
         if let Some(resolved) = resolved_opt {
                 let prompt = if is_term {
                     format!(
@@ -483,7 +356,7 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
                 };
                 let noop = subcast_core::ctx::NoopSink;
                 let req_id = format!("lookup:{}", chrono::Utc::now().timestamp_millis());
-                if let Ok(raw) = ops::llm_chat(
+                match ops::llm_chat(
                     &state.subcast,
                     &req_id,
                     &resolved.provider,
@@ -493,13 +366,14 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
                         content: prompt,
                     }],
                     Some(1024),
-                    Some(is_term && (resolved.provider.protocol == "openai" || resolved.provider.protocol == "cli")),
+                    Some(is_term),
                     None,
                     &noop,
                 )
                 .await
                 {
-                    if is_term {
+                    Err(e) => ai_error = Some(e),
+                    Ok(raw) => if is_term {
                         if let (Some(s), Some(e)) = (raw.find('{'), raw.rfind('}')) {
                             if let Ok(parsed) = serde_json::from_str::<Value>(&raw[s..=e]) {
                                 return Ok(json!({
@@ -519,6 +393,24 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
                                 }));
                             }
                         }
+                        // The model ignored the JSON shape: show its answer as the meaning.
+                        if !raw.trim().is_empty() {
+                            return Ok(json!({
+                                "mode": "lookup",
+                                "engine": "ai",
+                                "engineLabel": format!("AI · {}", resolved.provider.model),
+                                "target": actual_target,
+                                "term": text,
+                                "lemma": text,
+                                "phonetic": "",
+                                "meaning": raw.trim(),
+                                "senses": [],
+                                "note": "",
+                                "example": "",
+                                "exampleTranslation": "",
+                                "sentence": sentence,
+                            }));
+                        }
                     } else {
                         return Ok(json!({
                             "mode": "translate",
@@ -534,54 +426,28 @@ pub async fn lookup_or_translate(state: &SipState, payload: &Value) -> Result<Va
         }
     }
 
-    // Default / fallback: Fast Free Machine Translation (Microsoft / Google2 / Google / Yandex / DeepL)
-    let (mut translated, detected, mut senses, mut phonetic) =
-        free_translate_raw(state, text, &actual_target, engine, is_term).await?;
-
-    // If source language equals target language, automatically swap to fallback language
-    let det_base = detected.to_ascii_lowercase();
-    let tgt_base = actual_target.to_ascii_lowercase();
-    if !det_base.is_empty() && (det_base == tgt_base || (det_base.starts_with("zh") && tgt_base.starts_with("zh"))) {
-        actual_target = fallback_target(&actual_target).to_string();
-        if let Ok((t2, _, s2, p2)) = free_translate_raw(state, text, &actual_target, engine, is_term).await {
-            translated = t2;
-            senses = s2;
-            phonetic = p2;
+    // Not configured or unreachable: a single English word can still come from the offline dictionary.
+    if is_term {
+        if let Some((meaning, phonetic)) = offline_dict_meaning(state, text, &actual_target) {
+            return Ok(json!({
+                "mode": "lookup",
+                "engine": "dict",
+                "engineLabel": "离线词典",
+                "target": actual_target,
+                "detected": "en",
+                "term": text,
+                "lemma": text,
+                "phonetic": phonetic,
+                "meaning": meaning,
+                "senses": [],
+                "note": "",
+                "example": "",
+                "exampleTranslation": "",
+                "sentence": sentence,
+            }));
         }
     }
-
-    let engine_id = if engine == "ai" { "auto" } else { engine };
-    let engine_label = free_engine_label(engine_id);
-
-    if is_term {
-        Ok(json!({
-            "mode": "lookup",
-            "engine": engine_id,
-            "engineLabel": engine_label,
-            "target": actual_target,
-            "detected": detected,
-            "term": text,
-            "lemma": text,
-            "phonetic": phonetic,
-            "meaning": translated,
-            "senses": senses,
-            "note": "",
-            "example": "",
-            "exampleTranslation": "",
-            "sentence": sentence,
-        }))
-    } else {
-        Ok(json!({
-            "mode": "translate",
-            "engine": engine_id,
-            "engineLabel": engine_label,
-            "target": actual_target,
-            "detected": detected,
-            "original": text,
-            "translation": translated,
-            "sentence": sentence,
-        }))
-    }
+    Err(ai_error.unwrap_or_else(|| anyhow!("AI 没有返回译文，请稍后重试")))
 }
 
 // ── Book Reading Note Export (Obsidian-compatible `type: reading-note`) ──────

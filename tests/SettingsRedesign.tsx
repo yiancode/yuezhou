@@ -1,14 +1,14 @@
 /**
- * [INPUT]: 真实启动接口与内存中模拟的本机 Agent（Claude Code 3 档 / OpenCode 30 档）及设置持久化。
+ * [INPUT]: 真实启动接口与内存中的设置持久化；用户 OpenAI 兼容接口预置 30 个常用模型，本机 Agent 检测恒为空。
  * [OUTPUT]: 为 SettingsRedesign.test.tsx 提供隔离的设置中心测试窗口。
- * [POS]: 验证大量模型折叠搜索、场景路由搜索与设置左栏全局搜索跳转。
+ * [POS]: 验证单一 AI 接口表单、按场景选模型搜索与设置左栏全局搜索跳转。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 import { sipApi } from "../src/api/client";
 import { SipShell } from "../src/components/SipShell";
-import type { LocalAgentInfo, UnifiedSettings } from "../src/types";
+import type { UnifiedSettings } from "../src/types";
 
 const OPENCODE_MODELS = [
   "alibaba-token-plan-cn/deepseek-v4-flash-0731",
@@ -43,15 +43,6 @@ const OPENCODE_MODELS = [
   "anthropic/claude-opus-4-1",
 ];
 
-const CLAUDE_MODELS = ["sonnet", "opus", "haiku"];
-const CODEX_MODELS = ["gpt-5.6-codex"];
-
-const MOCK_AGENTS: LocalAgentInfo[] = [
-  { id: "cli-claude", kind: "claude", name: "Claude Code", path: "/usr/local/bin/claude", version: "2.1.0", login: "ready" },
-  { id: "cli-codex", kind: "codex", name: "Codex CLI", path: "/usr/local/bin/codex", version: "0.121.0", login: "ready" },
-  { id: "cli-opencode", kind: "opencode", name: "OpenCode", path: "/usr/local/bin/opencode", version: "v2.0.16", login: "ready" },
-];
-
 let memSettings: UnifiedSettings | null = null;
 let memInitPromise: Promise<UnifiedSettings> | null = null;
 const origBootstrap = sipApi.bootstrap;
@@ -64,19 +55,10 @@ function patchSettings(u: UnifiedSettings): UnifiedSettings {
     ...u,
     subcast: {
       ...prevSub,
-      defaultProvider: (typeof prevSub.defaultProvider === "string" && prevSub.defaultProvider) || "cli-opencode",
+      defaultProvider: "custom",
       providers: {
         ...prevProvs,
-        "cli-claude": { ...(prevProvs["cli-claude"] ?? {}), id: "cli-claude", protocol: "cli", model: "", models: CLAUDE_MODELS },
-        "cli-codex": {
-          ...(prevProvs["cli-codex"] ?? {}),
-          id: "cli-codex",
-          protocol: "cli",
-          model: "gpt-5.6-codex",
-          models: CODEX_MODELS,
-          modelEfforts: { "gpt-5.6-codex": ["low", "medium", "high", "xhigh"] },
-        },
-        "cli-opencode": { ...(prevProvs["cli-opencode"] ?? {}), id: "cli-opencode", protocol: "cli", model: "", models: OPENCODE_MODELS },
+        custom: { ...(prevProvs.custom ?? {}), id: "custom", protocol: "openai", model: "", models: OPENCODE_MODELS },
       },
     },
   };
@@ -113,7 +95,7 @@ sipApi.saveSettings = async (payload) => {
   };
   return memSettings;
 };
-sipApi.detectAgents = async () => ({ agents: MOCK_AGENTS });
+sipApi.detectAgents = async () => ({ agents: [] });
 sipApi.getAgentPoolStatus = async () => ({ pools: [], maxConcurrency: 3 });
 
 mount(() => (

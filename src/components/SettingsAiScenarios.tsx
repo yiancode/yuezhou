@@ -1,7 +1,7 @@
 /**
- * [INPUT]: SIP_ACCENT 提供品牌橙。Popup/popupAnchor 提供根层下拉菜单。normalizeModelId 归一化模型 ID。depends on nsh primitives, appStore (unifiedSettings, localAgents, activeChatProviderId, activeChatModel, isProviderReadyInSettings, notify), sipApi.saveSettings, Icons
- * [OUTPUT]: exports SettingsAiScenarios per-scenario Provider, Model & conditional native reasoning-effort routing card (Global Default, Chat & Companion Q&A, Deep Read, AI Guide & HN Summary, Knowledge Cards, List Title Translation, Bilingual & Selection Translation, Subtitle Translation, Smart Chapters)
- * [POS]: Mounted inside SettingsAiPanel enabling multi-model, multi-tier & native effort assignment across Sip AI workflows
+ * [INPUT]: SIP_ACCENT 提供品牌橙。Popup/popupAnchor 提供根层下拉菜单。normalizeModelId 归一化模型 ID。depends on nsh primitives, appStore (unifiedSettings, activeChatProviderId, activeChatModel, notify), sipApi.saveSettings, Icons
+ * [OUTPUT]: exports SettingsAiScenarios：在用户自配的同一个 OpenAI 兼容接口上，为 9 个场景（全局默认、问答伴读、精读、导读、卡片、标题翻译、双语与划词翻译、字幕翻译、章节）分别指定模型与推理档
+ * [POS]: Mounted inside SettingsAiPanel。只选模型，不选服务商；不提供免费谷歌翻译。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { SIP_ACCENT } from "../utils/tokens";
@@ -12,15 +12,12 @@ import {
   activeChatModel,
   activeChatProviderId,
   escapeDismissTick,
-  isProviderReadyInSettings,
-  localAgents,
   notify,
   unifiedSettings,
 } from "../store/appStore";
-import { Check, ChevronsUpDown, Cpu, Ico, Layers, Search, Terminal, X } from "./Icons";
+import { Check, ChevronsUpDown, Cpu, Ico, Layers, Search, X } from "./Icons";
 import { Popup, popupAnchor } from "./Popup";
 import { normalizeModelId } from "./ProviderModelCatalog";
-import { SettingsImageGenCard } from "./SettingsImageGenCard";
 import { SettingsVideoGenCard } from "./SettingsVideoGenCard";
 import { splitModelId } from "./SettingsPrimitives";
 import { SipButton } from "./SipButton";
@@ -225,8 +222,10 @@ interface ScenarioRowDef {
   pKey: string;
   mKey: string;
   eKey: string;
-  googleModeKey?: "translateMode" | "bilingualTranslateMode" | "titleTranslateMode";
 }
+
+/** Every scenario runs on the user's OpenAI-compatible endpoint (subcast-core USER_PROVIDER_ID). */
+const USER_PROVIDER_ID = "custom";
 
 const SCENARIO_ROWS: readonly ScenarioRowDef[] = [
   {
@@ -272,11 +271,10 @@ const SCENARIO_ROWS: readonly ScenarioRowDef[] = [
   {
     id: "title",
     title: "列表标题翻译",
-    desc: "播客、视频、信息流与动态列表的外语标题自动双语（默认免费谷歌翻译，可切换轻量模型）",
+    desc: "播客、视频、信息流与动态列表的外语标题自动双语（建议轻量快速模型）",
     pKey: "titleProvider",
     mKey: "titleModel",
     eKey: "titleEffort",
-    googleModeKey: "titleTranslateMode",
   },
   {
     id: "bilingual",
@@ -285,16 +283,14 @@ const SCENARIO_ROWS: readonly ScenarioRowDef[] = [
     pKey: "bilingualProvider",
     mKey: "bilingualModel",
     eKey: "bilingualEffort",
-    googleModeKey: "bilingualTranslateMode",
   },
   {
     id: "translate",
     title: "音视频字幕翻译",
-    desc: "播客与视频逐句双语字幕批量翻译（推荐轻量快速模型或免费谷歌翻译）",
+    desc: "播客与视频逐句双语字幕批量翻译（建议轻量快速模型）",
     pKey: "translateProvider",
     mKey: "translateModel",
     eKey: "translateEffort",
-    googleModeKey: "translateMode",
   },
   {
     id: "chapters",
@@ -314,26 +310,12 @@ export function SettingsAiScenarios() {
     () => (sub().providers as Record<string, Record<string, unknown>> | undefined) ?? {}
   );
 
-  const defaultProviderId = computed<string>(() => {
-    const dp = sub().defaultProvider;
-    return typeof dp === "string" && dp.trim() ? dp.trim() : "deepseek";
-  });
+  const defaultProviderId = computed<string>(() => USER_PROVIDER_ID);
   const defaultModelId = computed(() => {
     const dm = sub().defaultModel;
     const raw = typeof dm === "string" ? dm : "";
     return normalizeModelId(defaultProviderId(), raw);
   });
-
-  function providerLabel(pid: string): string {
-    if (pid.startsWith("cli-")) {
-      const ag = localAgents().find((a) => a.id === pid);
-      if (ag) return ag.name;
-      const savedName = savedProvs()[pid]?.name;
-      return typeof savedName === "string" && savedName ? savedName : pid.replace(/^cli-/, "");
-    }
-    const prov = unifiedSettings()?.providers?.find((p) => p.id === pid);
-    return prov?.name || pid;
-  }
 
   function providerDefaultModel(pid: string): string {
     const savedM = savedProvs()[pid]?.model;
@@ -391,32 +373,6 @@ export function SettingsAiScenarios() {
     return first ?? [];
   }
 
-  const baseProviderChoices = computed<PickerOption[]>(() => {
-    const list: PickerOption[] = [];
-    const seen = new Set<string>();
-    for (const ag of localAgents()) {
-      seen.add(ag.id);
-      list.push({
-        value: ag.id,
-        label: ag.name,
-        sub: ag.login === "needsLogin" ? "本机 Agent · 需先登录" : "本机 Agent · 免 Key",
-      });
-    }
-    for (const p of unifiedSettings()?.providers ?? []) {
-      if (p.hasKey || !p.needsKey || p.id === defaultProviderId()) {
-        if (!seen.has(p.id)) {
-          seen.add(p.id);
-          list.push({
-            value: p.id,
-            label: p.name,
-            sub: p.needsKey ? "已配置 Key" : "免密钥",
-          });
-        }
-      }
-    }
-    return list;
-  });
-
   async function updateScenario(patch: Record<string, unknown>, label: string) {
     const u = unifiedSettings();
     if (!u || savingKey()) return;
@@ -428,20 +384,10 @@ export function SettingsAiScenarios() {
       auxiliaryModelHealth.resetAll();
 
       const savedSub = (saved.subcast ?? {}) as Record<string, unknown>;
-      const rawChatP = typeof savedSub.chatProvider === "string" ? savedSub.chatProvider.trim() : "";
-      const rawDefP =
-        typeof savedSub.defaultProvider === "string" && savedSub.defaultProvider.trim()
-          ? savedSub.defaultProvider.trim()
-          : "deepseek";
-      const useChatP =
-        Boolean(rawChatP) &&
-        (isProviderReadyInSettings(saved, rawChatP) || !isProviderReadyInSettings(saved, rawDefP));
-      const effChatP = useChatP ? rawChatP : rawDefP;
-      const effChatM = useChatP
-        ? (typeof savedSub.chatModel === "string" ? savedSub.chatModel : "")
-        : (typeof savedSub.defaultModel === "string" ? savedSub.defaultModel : "");
-      activeChatProviderId.set(effChatP);
-      activeChatModel.set(normalizeModelId(effChatP, effChatM));
+      const chatM = typeof savedSub.chatModel === "string" ? savedSub.chatModel.trim() : "";
+      const defM = typeof savedSub.defaultModel === "string" ? savedSub.defaultModel.trim() : "";
+      activeChatProviderId.set(USER_PROVIDER_ID);
+      activeChatModel.set(normalizeModelId(USER_PROVIDER_ID, chatM || defM));
 
       notify(`已更新「${label}」模型配置`);
     } catch (e) {
@@ -460,7 +406,7 @@ export function SettingsAiScenarios() {
             按场景分配模型
           </Text>
           <Text class="text-[12px] text-muted-foreground">
-            · 为问答、精读、导读、卡片、双语对照、字幕与章节分别指定服务商和模型档位
+            · 在同一个 OpenAI 兼容接口上，为问答、精读、导读、卡片、翻译与章节分别指定模型和推理档
           </Text>
         </View>
       </View>
@@ -500,75 +446,7 @@ export function SettingsAiScenarios() {
         <Each of={[...SCENARIO_ROWS]}>
           {(row, idx) => {
             const isDefaultRow = () => row().id === "default";
-            const googleKey = () => row().googleModeKey;
-            const supportsGoogle = () => Boolean(googleKey());
-            const isGoogleTranslate = () => {
-              const gk = googleKey();
-              if (!gk) return false;
-              const explicit = sub()[gk];
-              if (explicit === "google") return true;
-              if (gk === "titleTranslateMode" && explicit === undefined) {
-                const tp = sub().titleProvider;
-                const tm = sub().titleModel;
-                const hasTitleCfg =
-                  (typeof tp === "string" && tp.trim().length > 0) ||
-                  (typeof tm === "string" && tm.trim().length > 0);
-                return !hasTitleCfg;
-              }
-              if (gk === "bilingualTranslateMode" && explicit === undefined) {
-                const bp = sub().bilingualProvider;
-                const hasBp = typeof bp === "string" && bp.trim().length > 0;
-                return !hasBp && sub().translateMode === "google";
-              }
-              return false;
-            };
-
-            const rawProvVal = (): string => {
-              const v = sub()[row().pKey];
-              return typeof v === "string" ? v : "";
-            };
-
-            const effProviderId = (): string => {
-              if (isDefaultRow()) return defaultProviderId();
-              return rawProvVal() || defaultProviderId();
-            };
-
-            const providerPickerVal = () => {
-              if (isGoogleTranslate()) return "__google__";
-              if (isDefaultRow()) return defaultProviderId();
-              return rawProvVal() || "__default__";
-            };
-
-            const providerDisplay = () => {
-              if (isGoogleTranslate()) return "谷歌翻译（免费）";
-              if (isDefaultRow()) return providerLabel(defaultProviderId());
-              if (!rawProvVal()) return `跟随默认（${providerLabel(defaultProviderId())}）`;
-              return providerLabel(rawProvVal());
-            };
-
-            const providerOptions = computed<PickerOption[]>(() => {
-              const opts: PickerOption[] = [];
-              if (!isDefaultRow()) {
-                opts.push({
-                  value: "__default__",
-                  label: `跟随全局默认（${providerLabel(defaultProviderId())}）`,
-                });
-              }
-              if (supportsGoogle()) {
-                opts.push({
-                  value: "__google__",
-                  label: "谷歌翻译（免费）",
-                  sub: "不消耗模型额度，极速出字",
-                });
-              }
-              const base = baseProviderChoices();
-              const cur = rawProvVal();
-              if (cur && !base.some((x) => x.value === cur)) {
-                opts.push({ value: cur, label: providerLabel(cur) });
-              }
-              opts.push(...base);
-              return opts;
-            });
+            const effProviderId = (): string => USER_PROVIDER_ID;
 
             const rawModelVal = () => {
               const v = sub()[row().mKey];
@@ -576,14 +454,13 @@ export function SettingsAiScenarios() {
             };
 
             const fallbackModelName = () => {
-              if (!isDefaultRow() && !rawProvVal() && defaultModelId()) {
+              if (!isDefaultRow() && defaultModelId()) {
                 return defaultModelId();
               }
-              return providerDefaultModel(effProviderId()) || "Agent 默认";
+              return providerDefaultModel(effProviderId()) || "未设置";
             };
 
             const modelDisplay = () => {
-              if (isGoogleTranslate()) return "免模型配置";
               const raw = rawModelVal();
               if (raw) return splitModelId(raw).shortName;
               const fb = fallbackModelName();
@@ -616,8 +493,7 @@ export function SettingsAiScenarios() {
             };
 
             const availableEfforts = computed<string[]>(() => {
-              if (isGoogleTranslate()) return [];
-              const effModel = rawModelVal() || (!isDefaultRow() && !rawProvVal() ? defaultModelId() : "");
+              const effModel = rawModelVal() || (!isDefaultRow() ? defaultModelId() : "");
               return effortsForProviderModel(effProviderId(), effModel);
             });
 
@@ -637,7 +513,7 @@ export function SettingsAiScenarios() {
                 <View class="flex-1 min-w-0 gap-0.5">
                   <View class="flex-row items-center gap-1.5">
                     <Ico
-                      icon={effProviderId().startsWith("cli-") && !isGoogleTranslate() ? Terminal : Cpu}
+                      icon={Cpu}
                       size={12}
                       class={isDefaultRow() ? SIP_ACCENT.icon : "text-muted-foreground"}
                     />
@@ -650,52 +526,19 @@ export function SettingsAiScenarios() {
 
                 <View class="flex-row items-center gap-2" style={{ flexShrink: 0 }}>
                   <ScenarioPicker
-                    testID={`scenario-provider-${row().id}`}
-                    searchTestID={`scenario-provider-search-${row().id}`}
-                    optTestIDPrefix={`scenario-provider-opt-${row().id}`}
-                    value={providerPickerVal}
-                    displayLabel={providerDisplay}
-                    options={() => providerOptions()}
-                    width={156}
-                    onSelect={(val) => {
-                      const gk = googleKey();
-                      if (val === "__google__" && gk) {
-                        void updateScenario(
-                          { [gk]: "google", [row().pKey]: "", [row().mKey]: "", [row().eKey]: "" },
-                          row().title
-                        );
-                        return;
-                      }
-                      const nextP = val === "__default__" ? "" : val;
-                      const patch: Record<string, unknown> = {
-                        [row().pKey]: nextP,
-                        [row().mKey]: "",
-                        [row().eKey]: "",
-                      };
-                      if (gk) {
-                        patch[gk] = "auto";
-                      }
-                      void updateScenario(patch, row().title);
-                    }}
-                  />
-                  <ScenarioPicker
                     testID={`scenario-model-${row().id}`}
                     searchTestID={`scenario-model-search-${row().id}`}
                     optTestIDPrefix={`scenario-model-opt-${row().id}`}
                     value={rawModelVal}
                     displayLabel={modelDisplay}
                     options={() => modelOptions()}
-                    disabled={isGoogleTranslate}
                     width={184}
                     onSelect={(val) => {
-                      const gk = googleKey();
                       const patch: Record<string, unknown> = {
+                        [row().pKey]: isDefaultRow() ? USER_PROVIDER_ID : "",
                         [row().mKey]: val,
                         [row().eKey]: "",
                       };
-                      if (gk && isGoogleTranslate()) {
-                        patch[gk] = "auto";
-                      }
                       void updateScenario(patch, row().title);
                     }}
                   />
@@ -719,7 +562,6 @@ export function SettingsAiScenarios() {
         </Each>
       </View>
 
-      <SettingsImageGenCard />
       <SettingsVideoGenCard />
     </View>
   );

@@ -483,22 +483,6 @@ fn needs_chinese_title(text: &str) -> bool {
     latin >= 4 && cjk * 3 < latin
 }
 
-/// 列表标题翻译引擎路由：默认走免费谷歌翻译；当用户显式开启 AI 模式或指定标题翻译服务商/模型时走 AI 批量翻译。
-fn should_use_ai_for_titles(cfg: &Value) -> bool {
-    match cfg["titleTranslateMode"].as_str() {
-        Some("google") => false,
-        Some("auto" | "llm" | "ai") => true,
-        _ => {
-            cfg["titleProvider"]
-                .as_str()
-                .is_some_and(|p| !p.trim().is_empty())
-                || cfg["titleModel"]
-                    .as_str()
-                    .is_some_and(|m| !m.trim().is_empty())
-        }
-    }
-}
-
 /// Translates a batch of English episode/article titles to Chinese with SQLite blob caching (SubCast bilingual list titles).
 pub async fn translate_titles(state: &SipState, items: Vec<(String, String)>) -> Result<Value> {
     let mut out = serde_json::Map::new();
@@ -521,41 +505,23 @@ pub async fn translate_titles(state: &SipState, items: Vec<(String, String)>) ->
 
     if !missing.is_empty() {
         let texts: Vec<String> = missing.iter().map(|(_, t)| t.clone()).collect();
-        let cfg = settings::load_effective(&state.subcast).unwrap_or_default();
+        // Titles are translated only by the user's model (title scenario model when set).
         let mut translated_opt: Option<Vec<String>> = None;
-
-        if should_use_ai_for_titles(&cfg) {
-            if let Ok(prov) = resolve_scenario_provider(
-                &state.subcast,
-                "titleProvider",
-                "titleModel",
-                None,
-                None,
-            ) {
-                if settings::provider_ready(&prov) {
-                    let secs = if prov.provider.protocol == "cli" { 45 } else { 25 };
-                    if let Ok(Some(res)) = tokio::time::timeout(
-                        std::time::Duration::from_secs(secs),
-                        crate::walk_translation::translate_titles_with_llm(
-                            &state.subcast,
-                            &prov,
-                            &texts,
-                        ),
-                    )
-                    .await
-                    {
-                        if res.len() == texts.len() {
-                            translated_opt = Some(res);
-                        }
-                    }
-                }
+        let prov = resolve_scenario_provider(&state.subcast, "titleProvider", "titleModel", None, None)
+            .ok()
+            .filter(settings::provider_ready);
+        let Some(prov) = prov else {
+            return Ok(json!({ "titles": Value::Object(out), "error": settings::AI_NOT_CONFIGURED }));
+        };
+        if let Ok(Some(res)) = tokio::time::timeout(
+            std::time::Duration::from_secs(25),
+            crate::walk_translation::translate_titles_with_llm(&state.subcast, &prov, &texts),
+        )
+        .await
+        {
+            if res.len() == texts.len() {
+                translated_opt = Some(res);
             }
-        }
-
-        if translated_opt.is_none() {
-            translated_opt = ops::translate_texts(&state.subcast, &texts, Some("zh-CN"))
-                .await
-                .ok();
         }
 
         if let Some(translated) = translated_opt {
@@ -590,16 +556,6 @@ fn asr_cloud(state: &SipState, engine: &str) -> Result<Option<subcast_core::clou
         return Ok(None);
     }
     settings::resolve_cloud_asr(&state.subcast, Some(engine), None)
-}
-
-#[test]
-fn title_translation_mode_defaults_to_google() {
-    assert!(!should_use_ai_for_titles(&json!({})));
-    assert!(!should_use_ai_for_titles(&json!({"titleTranslateMode": "google", "titleProvider": "deepseek"})));
-    assert!(should_use_ai_for_titles(&json!({"titleTranslateMode": "auto"})));
-    assert!(should_use_ai_for_titles(&json!({"titleTranslateMode": "llm"})));
-    assert!(should_use_ai_for_titles(&json!({"titleProvider": "deepseek"})));
-    assert!(should_use_ai_for_titles(&json!({"titleModel": "deepseek-chat"})));
 }
 
 #[test]
@@ -820,13 +776,9 @@ pub async fn translate_selected(state:&SipState,id:&str,ids:Vec<usize>)->Result<
     if ids.is_empty()||ids.len()>16||ids.iter().any(|&i|i>=t.segments.len())||ids.windows(2).any(|w|w[0]>=w[1]){
         return Err(anyhow!("请重新选择字幕"))
     }
-    let resolved=settings::resolve_translate_provider(ctx,None,None);
-    let map=if let Some(r)=resolved.as_ref().filter(|r|settings::provider_ready(r)){
-        ai::translate_batch(ctx,r,&t.segments,&ai::Batch{ids:ids.clone()},&ep.title,ep.show_title.as_deref().unwrap_or_default(),None,"zh-CN",true,&NoopSink).await?
-    }else{
-        let texts=ids.iter().map(|&i|t.segments[i].text.clone()).collect::<Vec<_>>();
-        ids.iter().copied().zip(ops::translate_texts(ctx,&texts,Some("zh-CN")).await?).collect()
-    };
+    // resolve_translate_provider only returns the user's endpoint once it is fully configured.
+    let r=settings::resolve_translate_provider(ctx,None,None).ok_or_else(||anyhow!(settings::AI_NOT_CONFIGURED))?;
+    let map=ai::translate_batch(ctx,&r,&t.segments,&ai::Batch{ids:ids.clone()},&ep.title,ep.show_title.as_deref().unwrap_or_default(),None,"zh-CN",true,&NoopSink).await?;
     let mut conn=ctx.db.lock();
     let tx=conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     if crate::study::revision(&tx,id)?!=version{return Err(anyhow!("字幕已更新"))}
@@ -886,7 +838,7 @@ pub async fn generate_episode_article(
         model.filter(|s| !s.is_empty()),
     )?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(settings::AI_NOT_CONFIGURED));
     }
 
     let material = ai::transcript_for_model(&t.segments, zh.as_deref(), 90_000);
@@ -1106,22 +1058,10 @@ pub async fn ask_article(
     }))
 }
 
+/// Local CLI agents (Codex, Claude Code, Gemini CLI …) are not offered: every AI feature runs on the user's
+/// OpenAI-compatible endpoint, so detection always reports none.
 pub async fn detect_local_agents() -> Result<Value> {
-    let found = agents::detect().await;
-    let list: Vec<Value> = found
-        .into_iter()
-        .map(|f| {
-            json!({
-                "id": format!("cli-{}", f.kind.id()),
-                "kind": f.kind.id(),
-                "name": agents::display(f.kind),
-                "path": f.path,
-                "version": f.version,
-                "login": f.login,
-            })
-        })
-        .collect();
-    Ok(json!({ "agents": list }))
+    Ok(json!({ "agents": [] }))
 }
 
 pub async fn fetch_local_agent_models(state: &SipState, kind_str: &str) -> Result<Value> {
@@ -1255,85 +1195,17 @@ pub async fn test_llm_connection(
     provider_id: &str,
     model: Option<&str>,
 ) -> Result<Value> {
+    // Only the user's OpenAI-compatible endpoint can be tested; other ids (CLI agents, vendor presets)
+    // resolve to it.
+    let _ = provider_id;
     let start = std::time::Instant::now();
-    if let Some(kind_name) = provider_id.strip_prefix("cli-") {
-        let kind = agents::Kind::parse(kind_name).ok_or_else(|| anyhow!("未知的本地 Agent：{provider_id}"))?;
-        let path = agents::path_of(kind).ok_or_else(|| anyhow!("未找到 {} 可执行文件", agents::display(kind)))?;
-        let status = agents::probe(kind, &path).await?;
-        if status == "needsLogin" {
-            return Ok(json!({
-                "ok": false,
-                "reply": "需先在终端完成登录授权",
-                "ms": start.elapsed().as_millis() as u64,
-                "model": agents::display(kind),
-            }));
-        }
-        let resolved = settings::resolve_default_provider(
-            &state.subcast,
-            Some(provider_id),
-            model.filter(|s| !s.is_empty()),
-        )?;
-        let model_label = if !resolved.provider.model.trim().is_empty() && resolved.provider.model.trim() != "default" {
-            format!("{} · {}", agents::display(kind), resolved.provider.model.trim())
-        } else {
-            agents::display(kind).to_string()
-        };
-        let sink = NoopSink;
-        let req_id = format!("ping-cli:{}", chrono::Utc::now().timestamp_millis());
-        let msgs = vec![llm::Message {
-            role: "user".into(),
-            content: "Reply with OK only.".into(),
-        }];
-        match tokio::time::timeout(
-            std::time::Duration::from_secs(45),
-            ops::llm_chat(
-                &state.subcast,
-                &req_id,
-                &resolved.provider,
-                "Reply with one short word.",
-                &msgs,
-                Some(32),
-                None,
-                Some(true),
-                &sink,
-            ),
-        )
-        .await
-        {
-            Ok(Ok(reply)) => {
-                return Ok(json!({
-                    "ok": true,
-                    "reply": reply.trim().chars().take(40).collect::<String>(),
-                    "ms": start.elapsed().as_millis() as u64,
-                    "model": model_label,
-                }));
-            }
-            Ok(Err(e)) => {
-                return Ok(json!({
-                    "ok": false,
-                    "reply": e.to_string().chars().take(160).collect::<String>(),
-                    "ms": start.elapsed().as_millis() as u64,
-                    "model": model_label,
-                }));
-            }
-            Err(_) => {
-                state.subcast.cancel(&req_id);
-                return Ok(json!({
-                    "ok": false,
-                    "reply": "连接响应超过 45 秒，请检查网络代理或终端登录态",
-                    "ms": start.elapsed().as_millis() as u64,
-                    "model": model_label,
-                }));
-            }
-        }
-    }
     let resolved = settings::resolve_chat_provider(
         &state.subcast,
-        Some(provider_id),
+        Some(settings::USER_PROVIDER_ID),
         model.filter(|s| !s.is_empty()),
     )?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先填写该模型的 API Key 与模型名"));
+        return Err(anyhow!(settings::AI_NOT_CONFIGURED));
     }
     let sink = NoopSink;
     let req_id = format!("ping:{}", chrono::Utc::now().timestamp_millis());

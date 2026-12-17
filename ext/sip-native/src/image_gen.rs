@@ -1,7 +1,7 @@
 /**
  * [INPUT]: depends on state::SipState, subcast_core::{agents, llm, settings}, reqwest, tokio::process::Command, tokio::sync::Notify, once_cell, base64, serde_json, chrono
  * [OUTPUT]: exports generate_chat_image, cancel_image_job, fetch_image_models, map_aspect_ratio_to_size
- * [POS]: Multi-engine conversational image generation module inside ext/sip-native supporting OpenAI-compatible /images/generations (Volcengine Ark Seedream, self-hosted Jimeng API, OpenAI, SiliconFlow), Codex app-server built-in imageGeneration, Google Gemini native image output, and cooperative cancellation
+ * [POS]: Conversational image generation inside ext/sip-native. Only the user's OpenAI-compatible endpoint (/images/generations, same Base URL and key as the AI settings) is used; the upstream Ark/Gemini/Codex engines remain in code but are unreachable. Cooperative cancellation.
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 use crate::state::SipState;
@@ -203,10 +203,11 @@ fn is_image_model_entry(item: &Value) -> bool {
 
 pub async fn fetch_image_models(
     state: &SipState,
-    provider_id: &str,
+    _requested_provider: &str,
     base_url_override: Option<&str>,
     api_key_override: Option<&str>,
 ) -> Result<Value> {
+    let provider_id = settings::USER_PROVIDER_ID;
     if provider_id == "cli-codex" {
         return Ok(json!({
             "providerId": "cli-codex",
@@ -332,42 +333,16 @@ pub async fn fetch_image_models(
     }))
 }
 
-fn resolve_image_api_key(provider_id: &str) -> Option<String> {
-    if provider_id == "image-custom" {
-        return llm::get_key("image.custom");
-    }
-    llm::get_key(&format!("image.{provider_id}")).or_else(|| llm::get_key(provider_id))
+/// Image generation uses the same key as every other AI feature: the user's OpenAI-compatible endpoint.
+fn resolve_image_api_key(_provider_id: &str) -> Option<String> {
+    llm::get_key(settings::USER_PROVIDER_ID)
 }
 
-fn resolve_effective_image_provider(subcast: &Value, requested: Option<&str>) -> String {
-    if let Some(p) = requested.map(str::trim).filter(|s| !s.is_empty()) {
-        return p.to_string();
-    }
-    if let Some(p) = subcast["imageProvider"]
-        .as_str()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        return p.to_string();
-    }
-    // Smart auto-detection order for zero-config delight.
-    if subcast["imageCustomBaseUrl"]
-        .as_str()
-        .is_some_and(|s| !s.trim().is_empty())
-        && llm::get_key("image.custom").is_some()
-    {
-        return "image-custom".into();
-    }
-    if resolve_image_api_key("doubao").is_some() {
-        return "doubao".into();
-    }
-    if resolve_image_api_key("google-gemini").is_some() {
-        return "google-gemini".into();
-    }
-    if resolve_image_api_key("openai").is_some() {
-        return "openai".into();
-    }
-    "cli-codex".into()
+/// Images come only from the user's OpenAI-compatible endpoint (`POST {baseUrl}/images/generations`).
+/// Upstream's other engines (Volcengine Ark, Gemini, local Codex CLI, vendor presets) are not offered; ids
+/// left in older settings or requests resolve to the user's endpoint.
+fn resolve_effective_image_provider(_subcast: &Value, _requested: Option<&str>) -> String {
+    settings::USER_PROVIDER_ID.to_string()
 }
 
 fn default_image_model_for(provider_id: &str) -> &'static str {

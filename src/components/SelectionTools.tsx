@@ -60,7 +60,7 @@ export function SelectionSettings(props:{embedded?:boolean}={}){
 type Panel="more"|"color"|"note"|null;
 type Actions={passage:()=>Passage;close:()=>void;ask?:()=>void;read?:()=>void;afterNote?:()=>void};
 const current=signal<Passage|null>(null);
-const translation=signal(""),pending=signal(false),engine=signal<"auto"|"microsoft"|"google"|"google2"|"yandex"|"deepl"|"ai">("auto"),target=signal("zh-CN");
+const translation=signal(""),pending=signal(false),engine=signal<"ai">("ai"),target=signal("zh-CN");
 let version=0;
 export const translatingSelection=()=>!!current();
 export function closeTranslation(){
@@ -83,8 +83,9 @@ async function translate(p:Passage,useExisting=false){
       translateOnly:true,
     });
     if(ticket===version)translation.set((res.translation||res.meaning||"").trim());
-  }catch{
-    // 保留原文，允许切换引擎或重试。
+  }catch(e){
+    // 保留原文，允许重试；未配置 AI 服务时提示去设置。
+    if(ticket===version)notify(String(e).replace(/^Error:\s*/,""),"error");
   }finally{if(ticket===version)pending.set(false);}
 }
 const saving=new Set<string>();
@@ -105,18 +106,9 @@ async function collect(p:Passage,kind:"quote"|"note"|"color",color="amber",note=
   }finally{saving.delete(key);}
 }
 
-function defaultSelectionEngine():"auto"|"microsoft"|"google"|"google2"|"yandex"|"deepl"|"ai"{
-  const sub=(unifiedSettings()?.subcast??{}) as Record<string,unknown>;
-  const bm=typeof sub.bilingualTranslateMode==="string"?sub.bilingualTranslateMode.trim():"";
-  if(bm==="google")return "auto";
-  if(bm==="auto"||bm==="llm"||bm==="ai")return "ai";
-  const bp=typeof sub.bilingualProvider==="string"?sub.bilingualProvider.trim():"";
-  if(bp)return "ai";
-  const tm=typeof sub.translateMode==="string"?sub.translateMode.trim():"";
-  if(tm==="google")return "auto";
-  const tp=typeof sub.translateProvider==="string"?sub.translateProvider.trim():"";
-  if(tp)return "ai";
-  return "auto";
+// 选文翻译只走用户自配的 OpenAI 兼容接口（双语场景模型优先），不再提供免费机翻引擎。
+function defaultSelectionEngine():"ai"{
+  return "ai";
 }
 
 export function selectionAction(id:Tool,a:Actions){
@@ -131,7 +123,7 @@ export function selectionAction(id:Tool,a:Actions){
     a.close();openWordCard({...wordSource(p),choices:q.quoteOrig},sentence?"":term);return;
   }
   if(id==="translate"){
-    a.close();engine.set(p.engine??defaultSelectionEngine());target.set(p.target||"zh-CN");
+    a.close();engine.set(defaultSelectionEngine());target.set(p.target||"zh-CN");
     current.set(p);void translate(p,true);return;
   }
   if(id==="analyze"){
@@ -295,12 +287,6 @@ export function SelectionTranslation(){
         onClose={close}
         headerExtra={
           <>
-            <HeaderSegment
-              prefix="translation-engine"
-              options={[{id:"auto",label:"智能"},{id:"microsoft",label:"微软"},{id:"google",label:"Google"},{id:"google2",label:"G2"},{id:"ai",label:"AI"}]}
-              value={engine}
-              onSelect={v=>{resetCopied();engine.set(v);void translate(snapshot());}}
-            />
             <HeaderSegment
               prefix="translation-target"
               options={[{id:"zh-CN",label:"中"},{id:"en",label:"英"}]}

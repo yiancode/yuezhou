@@ -1,6 +1,6 @@
 /**
- * [INPUT]: SubCast 的 SQLite 译文缓存、Google 短文本翻译和指定的翻译模型。
- * [OUTPUT]: translate 按需返回漫步标题和摘要的中文译文；translate_lines_batch、translate_paragraphs 与 translate_titles_with_llm 提供 AI 优先+Google 兜底的批量翻译（适配本机 CLI Agent 冷启动与推理超时预算），允许单项成功。
+ * [INPUT]: SubCast 的 SQLite 译文缓存和用户自配 OpenAI 兼容接口上的翻译模型（双语场景模型优先）。
+ * [OUTPUT]: translate 按需返回漫步标题和摘要的中文译文；translate_lines_batch、translate_paragraphs 与 translate_titles_with_llm 只用用户的模型做批量翻译，允许单项成功；未配置时返回 settings::AI_NOT_CONFIGURED 提示，不再回落免费机翻。
  * [POS]: 只接收当前条目的预览。与信息流共用标题缓存，不启动字幕或全文任务。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -31,43 +31,6 @@ fn ai_cache_key(text: &str, precision: bool) -> String {
         short_hash(&format!("bilingual-ai-v3-precision|zh-CN|{text}"), 24)
     } else {
         short_hash(&format!("bilingual-ai-v2|zh-CN|{text}"), 24)
-    }
-}
-
-#[derive(Debug, PartialEq, Clone, Copy)]
-enum Engine {
-    Google,
-    Model,
-}
-use Engine::{Google, Model};
-
-fn bilingual_engines(cfg: &Value) -> &'static [Engine] {
-    match cfg["bilingualTranslateMode"].as_str() {
-        Some("google") => &[Google],
-        Some("llm" | "ai") => &[Model, Google],
-        Some("auto") => &[Model, Google],
-        _ => match cfg["translateMode"].as_str() {
-            Some("google")
-                if cfg["bilingualProvider"]
-                    .as_str()
-                    .map(str::trim)
-                    .unwrap_or("")
-                    .is_empty() =>
-            {
-                &[Google]
-            }
-            Some("llm" | "ai") => &[Model, Google],
-            _ if cfg["bilingualProvider"]
-                .as_str()
-                .is_some_and(|p| !p.trim().is_empty())
-                || cfg["translateProvider"]
-                    .as_str()
-                    .is_some_and(|p| !p.trim().is_empty()) =>
-            {
-                &[Model, Google]
-            }
-            _ => &[Google, Model],
-        },
     }
 }
 
@@ -134,46 +97,24 @@ pub async fn translate(state: &SipState, payload: &Value) -> Value {
     if pending.is_empty() {
         return out;
     }
-    let cfg = settings::load_effective(ctx).unwrap_or_default();
-    let ai_is_cli = resolve_bilingual_ai_provider(ctx)
-        .is_some_and(|p| p.provider.protocol == "cli");
-    for &engine in bilingual_engines(&cfg) {
-        let lines: Vec<_> = pending.iter().map(|(_, s)| s.to_string()).collect();
-        let limit = if engine == Google {
-            17
-        } else if ai_is_cli {
-            45
-        } else {
-            20
-        };
-        let result = timeout(Duration::from_secs(limit), async {
-            if engine == Model {
-                model_lines(state, &lines).await
-            } else {
-                ops::translate_texts(ctx, &lines, Some("zh-CN")).await.ok()
-            }
-        })
-        .await;
-        let Ok(Some(translated)) = result else {
-            continue;
-        };
+    if resolve_bilingual_ai_provider(ctx).is_none() {
+        out["error"] = Value::String(settings::AI_NOT_CONFIGURED.into());
+        return out;
+    }
+    let lines: Vec<_> = pending.iter().map(|(_, s)| s.to_string()).collect();
+    let result = timeout(Duration::from_secs(20), model_lines(state, &lines)).await;
+    if let Ok(Some(translated)) = result {
         let conn = ctx.db.lock();
         for (&(key, original), zh) in pending.iter().zip(translated) {
             let zh = zh.trim();
             if !usable(zh, original) {
                 continue;
             }
-            if engine == Model {
-                let _ = db::tr_put(&conn, &cache_key(original), zh);
-            }
+            let _ = db::tr_put(&conn, &cache_key(original), zh);
             if key == "title" && !id.is_empty() {
                 let _ = db::set_blob(&conn, id, "title-zh", zh);
             }
             out[key] = Value::String(zh.into());
-        }
-        pending.retain(|(key, _)| out[*key].is_null());
-        if pending.is_empty() {
-            break;
         }
     }
     out
@@ -450,7 +391,8 @@ pub(crate) async fn translate_titles_with_llm(
     )
 }
 
-/// Shared AI-first + Google Translate fallback batch translator (with `bilingual-ai-v2` cache).
+/// Shared batch translator on the user's model (with the `bilingual-ai-v2` cache). Returns the per-line
+/// results and the engine used: "cache", "model", or "unconfigured" when no endpoint is set up.
 pub(crate) async fn translate_lines_batch(
     state: &SipState,
     title: &str,
@@ -459,26 +401,7 @@ pub(crate) async fn translate_lines_batch(
     force: bool,
 ) -> (Vec<Option<String>>, String) {
     let ctx = &state.subcast;
-    let cfg = settings::load_effective(ctx).unwrap_or_default();
-    let force_google = cfg["bilingualTranslateMode"].as_str() == Some("google")
-        || (cfg["bilingualTranslateMode"].as_str().is_none()
-            && cfg["bilingualProvider"]
-                .as_str()
-                .map(str::trim)
-                .unwrap_or("")
-                .is_empty()
-            && cfg["translateMode"].as_str() == Some("google"));
-    let ai_provider = if force_google {
-        None
-    } else {
-        resolve_bilingual_ai_provider(ctx)
-    };
-    let plan: &[Engine] = if ai_provider.is_some() {
-        &[Model, Google]
-    } else {
-        &[Google]
-    };
-    let prefer_ai = ai_provider.is_some();
+    let ai_provider = resolve_bilingual_ai_provider(ctx);
     let precision = state.rss_read().get_sip_settings().bilingual_translate_style == "precision";
 
     let mut results: Vec<Option<String>> = vec![None; raw_list.len()];
@@ -493,18 +416,10 @@ pub(crate) async fn translate_lines_batch(
                 continue;
             }
             if !force {
-                let hit = if prefer_ai {
-                    db::tr_get(&conn, &ai_cache_key(trimmed, precision))
-                        .ok()
-                        .flatten()
-                        .filter(|s| usable(s, trimmed))
-                } else {
-                    db::tr_get(&conn, &ai_cache_key(trimmed, precision))
-                        .ok()
-                        .flatten()
-                        .or_else(|| db::tr_get(&conn, &cache_key(trimmed)).ok().flatten())
-                        .filter(|s| usable(s, trimmed))
-                };
+                let hit = db::tr_get(&conn, &ai_cache_key(trimmed, precision))
+                    .ok()
+                    .flatten()
+                    .filter(|s| usable(s, trimmed));
                 if let Some(cached) = hit {
                     results[idx] = Some(cached);
                     continue;
@@ -514,54 +429,30 @@ pub(crate) async fn translate_lines_batch(
         }
     }
 
-    if !pending.is_empty() {
-        for &engine in plan {
-            if pending.is_empty() {
-                break;
+    if pending.is_empty() {
+        return (results, used_engine);
+    }
+    let Some(prov) = ai_provider else {
+        return (results, "unconfigured".to_string());
+    };
+    for chunk in pending.chunks(10) {
+        let lines: Vec<String> = chunk.iter().map(|(_, s)| s.clone()).collect();
+        let result = timeout(
+            Duration::from_secs(42),
+            translate_paragraphs_with_llm(ctx, &prov, title, author, &lines, precision),
+        )
+        .await;
+        let Ok(Some(translated)) = result else {
+            continue;
+        };
+        used_engine = "model".to_string();
+        let conn = ctx.db.lock();
+        for ((idx, original), zh) in chunk.iter().zip(translated) {
+            let clean_zh = zh.trim();
+            if usable(clean_zh, original) {
+                let _ = db::tr_put(&conn, &ai_cache_key(original, precision), clean_zh);
+                results[*idx] = Some(clean_zh.to_string());
             }
-            let ai_is_cli = ai_provider
-                .as_ref()
-                .is_some_and(|p| p.provider.protocol == "cli");
-            for chunk in pending.clone().chunks(10) {
-                let lines: Vec<String> = chunk.iter().map(|(_, s)| s.clone()).collect();
-                let limit = if engine == Google {
-                    20
-                } else if ai_is_cli {
-                    95
-                } else {
-                    42
-                };
-                let result = timeout(Duration::from_secs(limit), async {
-                    if engine == Model {
-                        if let Some(ref prov) = ai_provider {
-                            translate_paragraphs_with_llm(ctx, prov, title, author, &lines, precision).await
-                        } else {
-                            None
-                        }
-                    } else {
-                        ops::translate_texts(ctx, &lines, Some("zh-CN")).await.ok()
-                    }
-                })
-                .await;
-                let Ok(Some(translated)) = result else {
-                    continue;
-                };
-                used_engine = if engine == Model { "model" } else { "google" }.to_string();
-                let conn = ctx.db.lock();
-                for ((idx, original), zh) in chunk.iter().zip(translated) {
-                    let clean_zh = zh.trim();
-                    if usable(clean_zh, original) {
-                        let key = if engine == Model {
-                            ai_cache_key(original, precision)
-                        } else {
-                            cache_key(original)
-                        };
-                        let _ = db::tr_put(&conn, &key, clean_zh);
-                        results[*idx] = Some(clean_zh.to_string());
-                    }
-                }
-            }
-            pending.retain(|(idx, _)| results[*idx].is_none());
         }
     }
 
@@ -569,7 +460,8 @@ pub(crate) async fn translate_lines_batch(
 }
 
 /// Batch paragraph translation endpoint for automatic immersive bilingual reading.
-/// Prefers context-aware LLM translation when any AI provider is ready (separate `bilingual-ai-v2` cache key), falling back cleanly to Google Translate.
+/// Uses context-aware translation on the user's model (separate `bilingual-ai-v2` cache key); reports
+/// `error` with the setup hint when no endpoint is configured.
 pub async fn translate_paragraphs(state: &SipState, payload: &Value) -> Value {
     let force = payload.get("force").and_then(Value::as_bool).unwrap_or(false);
     let title = payload.get("title").and_then(Value::as_str).unwrap_or("");
@@ -586,35 +478,21 @@ pub async fn translate_paragraphs(state: &SipState, payload: &Value) -> Value {
         .unwrap_or_default();
 
     let (results, used_engine) = translate_lines_batch(state, title, author, &raw_list, force).await;
-
-    json!({
+    let mut out = json!({
         "translations": results,
         "engine": used_engine,
-    })
+    });
+    if used_engine == "unconfigured" {
+        out["error"] = Value::String(settings::AI_NOT_CONFIGURED.into());
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn respects_engine_preference_and_rejects_echoes() {
-        assert_eq!(
-            bilingual_engines(&json!({"translateMode":"google","translateProvider":"model"})),
-            &[Google]
-        );
-        assert_eq!(
-            bilingual_engines(&json!({"bilingualTranslateMode":"google","bilingualProvider":"deepseek"})),
-            &[Google]
-        );
-        assert_eq!(
-            bilingual_engines(&json!({"bilingualTranslateMode":"auto","translateMode":"google","bilingualProvider":"deepseek"})),
-            &[Model, Google]
-        );
-        assert_eq!(
-            bilingual_engines(&json!({"translateMode":"auto","translateProvider":"model"})),
-            &[Model, Google]
-        );
-        assert_eq!(bilingual_engines(&json!({})), &[Google, Model]);
+    fn rejects_echoes_and_separates_cache_keys() {
         assert!(usable("走进 Canva", "Inside Canva"));
         assert!(!usable("Inside Canva", "Inside Canva"));
         assert!(!usable("other English", "Inside Canva"));

@@ -126,7 +126,6 @@ pub fn apply_remote_config(v: &Value) {
 
 pub fn apply_runtime_settings(v: &Value) {
     let _ = net::set_proxy(v["proxy"].as_str().unwrap_or(""));
-    crate::translate::set_default_engine_str(v["freeTranslateEngine"].as_str().unwrap_or("auto"));
     *asr::YT_BROWSER.write() = v["ytCookiesBrowser"].as_str().unwrap_or("").to_string();
     let cf = v["ytCookiesFile"]
         .as_str()

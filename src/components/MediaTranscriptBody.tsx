@@ -155,7 +155,7 @@ export function MediaTranscriptBody(props: MediaTranscriptBodyProps) {
     const eng = props.detail().zhEngine;
     if (eng === "shared") return "社区共享双语";
     if (eng === "llm") return "AI 语境精翻";
-    if (eng === "google") return "免费极速翻译";
+    if (eng === "google") return "机器翻译（旧版）";
     if (eng === "youtube") return "YouTube 官方中字";
     if (hasZhTranslation()) return "中英双语字幕";
     return "暂无中文对照";
@@ -592,18 +592,6 @@ export function MediaTranscriptBody(props: MediaTranscriptBodyProps) {
                   when={hasZhTranslation()}
                   else={
                     <>
-                      <View
-                        onPress={() =>
-                          void translateActiveEpisode(props.detail().episode.id, "google", false)
-                        }
-                        role="button"
-                        class="flex-row items-center gap-1 rounded-md border border-border bg-card hover:bg-accent px-2 py-1 active:opacity-75"
-                      >
-                        <Ico icon={Languages} size={11} class="text-muted-foreground" />
-                        <Text class="text-[11px] text-[#3F3D39] dark:text-[#D5D2CC]">
-                          免费极速
-                        </Text>
-                      </View>
                       <View
                         onPress={() =>
                           void translateActiveEpisode(

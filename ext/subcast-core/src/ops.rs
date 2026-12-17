@@ -2,7 +2,7 @@
 use crate::ctx::{apply_remote_config, apply_runtime_settings, CoreCtx, ProgressEvent, ProgressSink};
 use crate::{
     agents, align, asr, asr_context, clip, cloud, db, feeds, hlsproxy, import, llm, local_tts,
-    model::*, net, offline, qiaomu, shared, speech, transcript, translate, videoclip, wordalign, youtube,
+    model::*, net, offline, qiaomu, settings, shared, speech, transcript, translate, videoclip, wordalign, youtube,
 };
 use anyhow::{anyhow, Context, Result};
 use rusqlite::Connection;
@@ -1555,6 +1555,9 @@ pub fn clear_temp(ctx: &CoreCtx) -> Result<()> {
 }
 
 pub async fn take_shared(ctx: &CoreCtx, ep: &Episode, lang: Option<&str>) -> Option<Transcript> {
+    if !sharing_on(ctx) {
+        return None;
+    }
     let want_zh = preferred_zh_lang(&preferred_ui_lang(ctx, lang));
     let mut hit = shared::lookup(&shared::keys(ep), want_zh).await?;
     let is_zh = hit.language.to_ascii_lowercase().starts_with("zh")
@@ -2332,12 +2335,13 @@ async fn download_episode_audio(
     Ok(dest)
 }
 
-/// Whether the listener shares what SubCast makes (Settings, on by default).
-fn sharing_on(ctx: &CoreCtx) -> bool {
+/// Whether the user joined the community library (Settings → `shareTranscripts`). Off unless turned on: while
+/// off nothing is uploaded to it and nothing is looked up in it (a lookup would tell the server what is watched).
+pub fn sharing_on(ctx: &CoreCtx) -> bool {
     db::get_setting(&ctx.db.lock(), "app").ok().flatten()
         .and_then(|r| serde_json::from_str::<Value>(&r).ok())
         .and_then(|s| s["shareTranscripts"].as_bool())
-        .unwrap_or(true)
+        .unwrap_or(false)
 }
 
 /// What goes with a transcript to the shared library: titles, length, how it was made, its language, the cached
@@ -2634,7 +2638,7 @@ pub async fn share_translation(
             .flatten()
             .and_then(|r| serde_json::from_str::<Value>(&r).ok())
             .and_then(|s| s["shareTranscripts"].as_bool())
-            .unwrap_or(true);
+            .unwrap_or(false);
         (ep, t, items, made_by, on, install_id(&conn))
     };
     let episode_id = ep.id.as_str();
@@ -2683,6 +2687,9 @@ pub async fn share_translation(
 pub async fn shared_guide(ctx: &CoreCtx, episode_id: &str, lang: Option<&str>) -> Result<Option<String>> {
     let ui_lang = preferred_ui_lang(ctx, lang);
     let ep = db::get_episode_resolved(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("节目不存在"))?;
+    if !sharing_on(ctx) {
+        return Ok(None);
+    }
     let Some(text) = shared::lookup_guide(&shared::keys(&ep), &ui_lang).await else { return Ok(None) };
     if matches!(ui_lang.as_str(), "zh-CN" | "zh-TW") {
         if let Some(actual) = shared::detect_zh_script(&text) {
@@ -2716,7 +2723,7 @@ pub async fn share_guide(ctx: &CoreCtx, episode_id: &str, text: &str, model: &st
             .flatten()
             .and_then(|r| serde_json::from_str::<Value>(&r).ok())
             .and_then(|s| s["shareTranscripts"].as_bool())
-            .unwrap_or(true);
+            .unwrap_or(false);
         let _ = db::set_blob(&conn, &ep.id, "summary-from", "");
         (ep, on, install_id(&conn))
     };
@@ -2730,6 +2737,9 @@ pub async fn share_guide(ctx: &CoreCtx, episode_id: &str, text: &str, model: &st
 pub async fn shared_article(ctx: &CoreCtx, episode_id: &str, lang: Option<&str>) -> Result<Option<String>> {
     let ui_lang = preferred_ui_lang(ctx, lang);
     let ep = db::get_episode_resolved(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("节目不存在"))?;
+    if !sharing_on(ctx) {
+        return Ok(None);
+    }
     let Some(text) = shared::lookup_article(&shared::keys(&ep), &ui_lang).await else { return Ok(None) };
     if matches!(ui_lang.as_str(), "zh-CN" | "zh-TW") {
         if let Some(actual) = shared::detect_zh_script(&text) {
@@ -2763,7 +2773,7 @@ pub async fn share_article(ctx: &CoreCtx, episode_id: &str, text: &str, model: &
             .flatten()
             .and_then(|r| serde_json::from_str::<Value>(&r).ok())
             .and_then(|s| s["shareTranscripts"].as_bool())
-            .unwrap_or(true);
+            .unwrap_or(false);
         let _ = db::set_blob(&conn, &ep.id, "article-from", "");
         (ep, on, install_id(&conn))
     };
@@ -2777,6 +2787,9 @@ pub async fn share_article(ctx: &CoreCtx, episode_id: &str, text: &str, model: &
 pub async fn shared_chapters(ctx: &CoreCtx, episode_id: &str, lang: Option<&str>) -> Result<Option<String>> {
     let ui_lang = preferred_ui_lang(ctx, lang);
     let ep = db::get_episode_resolved(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("节目不存在"))?;
+    if !sharing_on(ctx) {
+        return Ok(None);
+    }
     let Some(chapters) = shared::lookup_chapters(&shared::keys(&ep), &ui_lang).await else {
         return Ok(None);
     };
@@ -2829,7 +2842,7 @@ pub async fn share_chapters(ctx: &CoreCtx, episode_id: &str, json: &str, model: 
             .flatten()
             .and_then(|r| serde_json::from_str::<Value>(&r).ok())
             .and_then(|s| s["shareTranscripts"].as_bool())
-            .unwrap_or(true);
+            .unwrap_or(false);
         let _ = db::set_blob(&conn, &ep.id, "chapters-from", "");
         (ep, on, install_id(&conn))
     };
@@ -2966,6 +2979,8 @@ pub async fn llm_chat_with_thinking(
     thinking_mode: Option<&str>,
     sink: &dyn ProgressSink,
 ) -> Result<String> {
+    // Every AI feature funnels through here: only the user's configured OpenAI-compatible endpoint may answer.
+    settings::ensure_user_provider_ready(provider)?;
     let cancel = ctx.job(request_id);
     let _job_cleanup = JobCleanup {
         ctx,

@@ -202,7 +202,7 @@ async fn upload_shared_cards(
             .flatten()
             .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
             .and_then(|v| v.get("shareTranscripts").and_then(Value::as_bool))
-            .unwrap_or(true);
+            .unwrap_or(false);
         (on, ops::install_id(&conn))
     };
     if !share_on {
@@ -270,7 +270,7 @@ pub async fn generate_xhs_slides(
 
     // Community shared card deck lookup (0s instant hit, 0 tokens, aligns with SubCast sharing!)
     let card_keys = episode_card_keys(&ep);
-    if !regenerate && !fast {
+    if !regenerate && !fast && ops::sharing_on(&state.subcast) {
         if let Some(shared_slides) = lookup_shared_cards(&card_keys)
             .await
             .filter(|s| !is_mechanical_fallback_deck(s))
@@ -687,7 +687,7 @@ pub async fn generate_article_xhs_slides(
 
     // Community shared article card deck lookup (0s instant hit, 0 tokens!)
     let card_keys = article_card_keys(&article);
-    if !regenerate && !fast {
+    if !regenerate && !fast && ops::sharing_on(&state.subcast) {
         if let Some(shared_slides) = lookup_shared_cards(&card_keys)
             .await
             .filter(|s| !is_mechanical_fallback_deck(s))

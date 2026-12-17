@@ -619,33 +619,10 @@ export function SettingsReadingSection() {
           <SubtitleStyleEditor />
         </View>
 
-        <View class="flex-row flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
-          <Text class="text-[12.5px] text-muted-foreground">划词 / 免费翻译引擎</Text>
-          <View class="flex-row flex-wrap gap-1.5">
-            {(
-              [
-                ["auto", "智能切换"],
-                ["microsoft", "微软翻译"],
-                ["google", "Google 翻译"],
-                ["google2", "Google2"],
-                ["yandex", "Yandex"],
-                ["deepl", "DeepL 免费"],
-                ["ai", "AI 语境翻译"],
-              ] as const
-            ).map(([id, lbl]) => (
-              <SipButton
-                label={lbl}
-                size="xs"
-                variant={() => (bookAppearance().translateEngine === id ? "primary" : "secondary")}
-                onPress={() => {
-                  void updateBookAppearance({ translateEngine: id });
-                  if (id !== "ai") {
-                    void sipApi.saveSettings({ subcast: { freeTranslateEngine: id } }).catch(() => {});
-                  }
-                }}
-              />
-            ))}
-          </View>
+        <View class="pt-2 border-t border-border gap-1">
+          <Text class="text-[12.5px] text-muted-foreground">
+            划词翻译与查词使用「设置 → AI」里的 OpenAI 兼容接口（可在「按场景选模型 → 双语对照与划词翻译」指定模型）；未配置时单个英文单词仍可查离线词典。
+          </Text>
         </View>
 
         <View class="flex-row flex-wrap items-center justify-between gap-2">

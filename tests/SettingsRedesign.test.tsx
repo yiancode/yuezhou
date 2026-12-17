@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on expect, open, test from "nsh/test"
- * [OUTPUT]: verifies collapsible searchable AgentModelSelector, searchable ScenarioPicker, and left-rail instant Settings Search navigation
+ * [OUTPUT]: verifies the single OpenAI-compatible AI endpoint form, searchable model-only ScenarioPicker, and left-rail instant Settings Search navigation
  * [POS]: Regression suite for redesigned Sip Settings architecture & large model catalog UX
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -65,101 +65,42 @@ test("detectImageIntent 精准识别自然语言生图、图文并茂配图，�
   expect(detectImageIntent("如何用 Codex 生图？")).toEqual({ mode: "none" });
 });
 
-test("大量模型默认折叠并支持关键词搜索选型、场景路由搜索与全局设置搜索跳转", async () => {
+test("单一 AI 接口表单、按场景选模型搜索与全局设置搜索跳转", async () => {
   using app = await open("./SettingsRedesign.tsx", { locale: "zh-CN" });
   await app.setViewport(1380, 860);
 
   await app.keyboard.press("mod+,");
   await app.waitFor("id:settings-nav-ai");
 
-  // 1. Magpie 风格本机 Agent 胶囊：Claude Code 无推理档时不显示 effort 胶囊
-  await app.waitFor("text:Claude Code");
-  await app.waitFor("id:agent-models-toggle-cli-claude");
-  expect(app.shows("id:agent-effort-chip-cli-claude-trigger")).toBe(false);
+  // 1. AI 服务只有一个 OpenAI 兼容接口：没有本机 Agent、厂商芯片、账号登录或「一键切 DeepSeek」
+  await app.press("id:settings-nav-ai");
+  await app.waitFor("id:ai-endpoint-card");
+  await app.waitFor("text:OpenAI 兼容接口");
+  expect(app.shows("text:Claude Code")).toBe(false);
+  expect(app.shows("text:Codex CLI")).toBe(false);
+  expect(app.shows("text:一键切 DeepSeek")).toBe(false);
 
-  // 1b. 带原生推理档的 Agent（Codex CLI）按需显露 Magpie 同行 effort 下拉胶囊（low / medium / high / xhigh）
-  await app.waitFor("text:Codex CLI");
-  await app.waitFor("id:agent-effort-chip-cli-codex-trigger");
-  await app.press("id:agent-effort-chip-cli-codex-trigger");
-  await app.waitFor("id:agent-effort-chip-cli-codex-xhigh");
-  await app.press("id:agent-effort-chip-cli-codex-xhigh");
-  await app.waitFor("text:已设 Codex CLI 推理档：xhigh");
+  // 2. 没有 API Key 时保存给出明确提示，不会静默写入半套配置
+  await app.type("id:ai-endpoint-base-url", "https://llm.example.invalid/v1");
+  await app.type("id:ai-endpoint-model", "test-model-a");
+  await app.press("id:ai-endpoint-save");
+  await app.waitFor("text:请填写 API Key");
 
-  // 2. 大体量 Agent（OpenCode 30 个模型）默认折叠在 Magpie 胶囊中，绝不平铺刷屏
-  await app.waitFor("text:OpenCode");
-  await app.waitFor("id:agent-models-toggle-cli-opencode");
-  expect(app.shows("text:(30)")).toBe(true);
-  expect(app.shows("text:glm-5.1-high")).toBe(false);
-
-  // 3. 展开 OpenCode Magpie 双栏模型弹层并搜索 "glm 5.1"，选中 glm-5.1-high 后自动收起并更新当前胶囊
-  await app.press("id:agent-models-toggle-cli-opencode");
-  await app.waitFor("id:agent-model-search-cli-opencode");
-  await app.type("id:agent-model-search-cli-opencode", "glm 5.1");
-  await app.waitFor("text:glm-5.1-high");
-  expect(app.shows("text:deepseek-v4-pro-0813-max")).toBe(false);
-  expect(app.shows("text:claude-sonnet-4-5")).toBe(false);
-  await app.press("text:glm-5.1-high");
-  await app.waitFor("text:glm-5.1-high");
-  expect(app.shows("id:agent-model-search-cli-opencode")).toBe(false);
-
-  // 重新打开并点选 Default 恢复 Agent 自带默认
-  await app.press("id:agent-models-toggle-cli-opencode");
-  await app.waitFor("text:使用 OpenCode 自带默认模型");
-  await app.press("text:使用 OpenCode 自带默认模型");
-  await app.waitFor("text:(30)");
-
-  // 4. 按场景分配模型：将全局默认切到 OpenCode 后，打开模型选择器应带搜索框并可过滤，且下拉弹层不能高度塌陷
+  // 3. 按场景选模型：只有模型（与推理档）选择器，没有服务商选择器，也没有免费谷歌翻译选项
   await app.press("id:settings-tab-scenarios");
-  await app.waitFor("id:scenario-provider-default");
-  await app.press("id:scenario-provider-default");
-  await app.waitFor("text:OpenCode");
-  const provPopupBox = app.layout("id:popup-content");
-  expect(provPopupBox?.height ?? 0).toBeGreaterThan(120);
-  await app.press("text:OpenCode");
   await app.waitFor("id:scenario-model-default");
+  expect(app.shows("id:scenario-provider-default")).toBe(false);
+  expect(app.shows("text:谷歌翻译（免费）")).toBe(false);
   await app.press("id:scenario-model-default");
   await app.waitFor("id:scenario-model-search-default");
   const modelPopupBox = app.layout("id:popup-content");
   expect(modelPopupBox?.height ?? 0).toBeGreaterThan(160);
   await app.type("id:scenario-model-search-default", "glm-5.1-high");
-  await app.waitFor("text:1/31");
   await app.waitFor("id:scenario-model-opt-default-0");
   await app.press("id:scenario-model-opt-default-0");
   await app.waitFor("text:已更新「全局默认」模型配置");
-
-  // 4b. 验证新增「知识卡片生成」与「双语对照与划词翻译」场景路由可独立分配本机 CLI Agent，且原生推理档渐进显露
-  await app.waitFor("id:scenario-provider-cards");
-  await app.waitFor("id:scenario-provider-bilingual");
-  await app.press("id:scenario-provider-bilingual");
-  await app.waitFor("id:scenario-provider-search-bilingual");
-  await app.waitFor("id:scenario-provider-opt-bilingual-0");
-  const bilingualProvPopupBox = app.layout("id:popup-content");
-  const bilingualProvOptBox = app.layout("id:scenario-provider-opt-bilingual-0");
-  expect(bilingualProvPopupBox?.height ?? 0).toBeGreaterThan(200);
-  expect(bilingualProvPopupBox?.height ?? 0).toBeLessThanOrEqual(325);
-  expect(bilingualProvOptBox?.height ?? 0).toBeGreaterThan(20);
-  await app.press("id:popup-dismiss");
-
-  await app.press("id:scenario-provider-cards");
-  await app.waitFor("id:scenario-provider-opt-cards-0");
-  const cardsProvPopupBox = app.layout("id:popup-content");
-  const cardsProvOptBox = app.layout("id:scenario-provider-opt-cards-0");
-  expect(cardsProvPopupBox?.height ?? 0).toBeGreaterThan(200);
-  expect(cardsProvPopupBox?.height ?? 0).toBeLessThanOrEqual(325);
-  expect(cardsProvOptBox?.height ?? 0).toBeGreaterThan(20);
-  await app.waitFor("text:Claude Code");
-  await app.press("text:Claude Code");
-  await app.waitFor("text:已更新「知识卡片生成」模型配置");
-  expect(app.shows("id:scenario-effort-cards")).toBe(false);
-
-  await app.press("id:scenario-provider-cards");
-  await app.waitFor("text:Codex CLI");
-  await app.press("text:Codex CLI");
-  await app.waitFor("id:scenario-effort-cards");
-  await app.press("id:scenario-effort-cards");
-  await app.waitFor("id:scenario-effort-opt-cards-4");
-  await app.press("id:scenario-effort-opt-cards-4");
-  await app.waitFor("text:已更新「知识卡片生成」模型配置");
+  await app.waitFor("id:scenario-model-bilingual");
+  await app.waitFor("id:scenario-model-cards");
 
   // 5. 左栏设置搜索：搜 Anki -> 外部连接；搜 海报 -> 阅读、双语与输出；搜 微信读书 -> 书库与同步(微信读书)；搜 朗读 -> 语音与朗读(TTS)
   await app.type("id:settings-search-input", "Anki");

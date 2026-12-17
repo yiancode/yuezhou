@@ -343,7 +343,7 @@ pub async fn extract_highlights(
     let zh = ai::load_episode_zh(ctx, episode_id);
     let resolved = settings::resolve_default_provider(ctx, provider_override, model_override)?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(crate::settings::AI_NOT_CONFIGURED));
     }
     let cfg = settings::load_effective(ctx)?;
     let lang = cfg["uiLang"].as_str().filter(|&l| l != "auto").unwrap_or("zh-CN");
@@ -464,7 +464,7 @@ pub async fn polish_clip_copy(
     let zh = ai::load_episode_zh(ctx, episode_id);
     let resolved = settings::resolve_default_provider(ctx, provider_override, model_override)?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(crate::settings::AI_NOT_CONFIGURED));
     }
     let s = start_idx.min(t.segments.len().saturating_sub(1));
     let e = end_idx.min(t.segments.len().saturating_sub(1)).max(s);

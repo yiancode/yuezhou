@@ -483,26 +483,14 @@ pub async fn translate_episode(
     let ep = db::get_episode(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("节目不存在"))?;
     let t = db::get_transcript(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("没有字幕"))?;
     let cfg = settings::load_effective(ctx)?;
+    // Subtitles are translated only by the user's OpenAI-compatible endpoint; the old free "google" mode
+    // (and any `mode` a caller still passes) maps to it.
+    let _ = mode;
     let resolved = settings::resolve_translate_provider(ctx, provider_override, model_override);
-    let engine = match mode {
-        "google" => "google",
-        "llm" => {
-            let r = resolved.as_ref().ok_or_else(|| anyhow!("请先在设置里连接 AI 模型"))?;
-            if !settings::provider_ready(r) {
-                return Err(anyhow!("请先在设置里连接 AI 模型"));
-            }
-            "llm"
-        }
-        _ => {
-            if cfg["translateMode"].as_str() != Some("google")
-                && resolved.as_ref().is_some_and(settings::provider_ready)
-            {
-                "llm"
-            } else {
-                "google"
-            }
-        }
-    };
+    if resolved.is_none() {
+        return Err(anyhow!(settings::AI_NOT_CONFIGURED));
+    }
+    let engine = "llm";
     let old_engine = db::get_blob(&ctx.db.lock(), episode_id, "zh-engine")?;
     let keep_old = !force && matches!(old_engine.as_deref(), Some("youtube") | Some("shared"));
     let mut items: Vec<Option<String>> = if force || (!keep_old && old_engine.as_deref().is_some_and(|e| e != engine)) {
@@ -519,14 +507,14 @@ pub async fn translate_episode(
         db::set_blob(&conn, episode_id, "zh-engine", &label)?;
     }
 
-    let shape = if engine == "llm" { batch_shape(resolved.as_ref()) } else { batch_shape(None) };
+    let shape = batch_shape(resolved.as_ref());
     let mut queue = batches(&t.segments, &items, shape);
     if queue.is_empty() {
         let translated = items.iter().filter(|x| x.is_some()).count();
         return Ok(TranslateReport { episode_id: episode_id.into(), engine: label, total: items.len(), translated, failed: 0, items });
     }
 
-    let ep_ctx = if engine == "llm" && use_context {
+    let ep_ctx = if use_context {
         if let Some(r) = &resolved {
             make_episode_context(ctx, &ep, &t, r, target, sink).await
         } else {
@@ -546,14 +534,8 @@ pub async fn translate_episode(
 
     while !queue.is_empty() {
         let b = queue.remove(0);
-        if engine == "google" {
-            let texts: Vec<String> = b.ids.iter().map(|&i| t.segments[i].text.clone()).collect();
-            let done = ops::translate_texts(ctx, &texts, Some(target)).await?;
-            for (j, &id) in b.ids.iter().enumerate() {
-                items[id] = done.get(j).cloned();
-            }
-        } else {
-            let r = resolved.as_ref().unwrap();
+        {
+            let r = resolved.as_ref().ok_or_else(|| anyhow!(settings::AI_NOT_CONFIGURED))?;
             match translate_batch(ctx, r, &t.segments, &b, &ep.title, ep.show_title.as_deref().unwrap_or(""), ep_ctx.as_ref(), target, polish, sink).await {
                 Ok(got) => {
                     for (id, txt) in &got {
@@ -757,7 +739,7 @@ pub async fn generate_guide(
     let t = db::get_transcript(&ctx.db.lock(), episode_id)?.ok_or_else(|| anyhow!("没有字幕"))?;
     let resolved = settings::resolve_guide_provider(ctx, provider_override, model_override)?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(crate::settings::AI_NOT_CONFIGURED));
     }
     let zh = load_episode_zh(ctx, episode_id);
     let tr_text = transcript_for_model(&t.segments, zh.as_deref(), 400_000);
@@ -835,7 +817,7 @@ pub async fn ask_episode_with_fallback(
     }
     let resolved = settings::resolve_chat_provider(ctx, provider_override, model_override)?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(crate::settings::AI_NOT_CONFIGURED));
     }
     let cfg = settings::load_effective(ctx)?;
     let lang = lang_code.or_else(|| cfg["uiLang"].as_str()).filter(|&l| l != "auto").unwrap_or("zh-CN");
@@ -899,7 +881,7 @@ pub async fn generate_portrait(
     }
     let resolved = settings::resolve_default_provider(ctx, provider_override, model_override)?;
     if !settings::provider_ready(&resolved) {
-        return Err(anyhow!("请先在设置里连接 AI 模型"));
+        return Err(anyhow!(crate::settings::AI_NOT_CONFIGURED));
     }
     let days = match range {
         "7d" => Some(7i64),

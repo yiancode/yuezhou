@@ -17,7 +17,6 @@ import {
   isProviderReadyInSettings,
   loadCurrentStream,
   loadOlderArticles,
-  localAgents,
   moreArticles,
   navigateStream,
   openArticle,
@@ -526,73 +525,60 @@ test("双语分段识别防误报：含跨行 HTML style/属性标签的中文�
   expect(extractTranslatableBlocks(genuineEnglishHtml).translatableTexts.length).toBe(2);
 });
 
-test("CLI Agent 路由自愈：当旧 chatProvider 指向未配置 Key 的云服务时，自动切换到已就绪的本机 Antigravity CLI", async () => {
+test("AI 只走用户自配接口：旧设置里的 DeepSeek / CLI Agent 不算就绪，配置好 Base URL + Key + 模型后对话切到该接口", async () => {
   const origGetSettings = sipApi.getSettings;
-  const prevAgents = localAgents();
   const prevSettings = unifiedSettings();
   const prevChatP = activeChatProviderId();
   const prevChatM = activeChatModel();
 
   try {
-    localAgents.set([
-      {
-        id: "cli-antigravity",
-        kind: "antigravity",
-        name: "Antigravity CLI",
-        path: "/Users/joe/.local/bin/agy",
-        version: "1.5.31",
-        login: "ready",
-      },
-    ]);
     activeChatProviderId.set("deepseek");
     activeChatModel.set("deepseek-flash");
 
-    const mockSettings = {
+    const base = {
       sip: (prevSettings?.sip ?? {}) as NonNullable<typeof prevSettings>["sip"],
       useCohere: false,
       crispasrInstalled: false,
-      providers: [
-        {
-          id: "deepseek",
-          name: "DeepSeek",
-          group: "provider",
-          protocol: "openai",
-          baseUrl: "https://api.deepseek.com/v1",
-          model: "deepseek-flash",
-          models: ["deepseek-flash"],
-          needsKey: true,
-          hasKey: false,
-        },
-      ],
       asrPresets: [],
       ttsPresets: [],
       localModels: [],
-      subcast: {
-        defaultProvider: "cli-antigravity",
-        defaultModel: "gemini-4-neon-medium",
-        chatProvider: "deepseek",
-        chatModel: "deepseek-flash",
-        providers: {
-          "cli-antigravity": {
-            id: "cli-antigravity",
-            protocol: "cli",
-            model: "gemini-4-neon-medium",
-          },
-        },
+    };
+    const endpoint = (hasKey: boolean) => ({
+      id: "custom",
+      name: "OpenAI 兼容接口",
+      group: "provider",
+      protocol: "openai",
+      baseUrl: "https://llm.example.invalid/v1",
+      model: "test-model",
+      models: ["test-model"],
+      needsKey: true,
+      hasKey,
+    });
+    const legacySubcast = {
+      defaultProvider: "cli-antigravity",
+      defaultModel: "gemini-4-neon-medium",
+      chatProvider: "deepseek",
+      chatModel: "",
+      providers: {
+        custom: { id: "custom", protocol: "openai", baseUrl: "https://llm.example.invalid/v1", model: "test-model" },
       },
     };
 
-    expect(isProviderReadyInSettings(mockSettings, "deepseek")).toBe(false);
-    expect(isProviderReadyInSettings(mockSettings, "cli-antigravity")).toBe(true);
+    const noKey = { ...base, providers: [endpoint(false)], subcast: legacySubcast };
+    expect(isProviderReadyInSettings(noKey, "deepseek")).toBe(false);
+    expect(isProviderReadyInSettings(noKey, "cli-antigravity")).toBe(false);
+    expect(isProviderReadyInSettings(noKey, "custom")).toBe(false);
 
-    sipApi.getSettings = async () => mockSettings;
+    const ready = { ...base, providers: [endpoint(true)], subcast: legacySubcast };
+    expect(isProviderReadyInSettings(ready, "custom")).toBe(true);
+
+    sipApi.getSettings = async () => ready;
     await reloadSettings();
 
-    expect(activeChatProviderId()).toBe("cli-antigravity");
+    expect(activeChatProviderId()).toBe("custom");
     expect(activeChatModel()).toBe("gemini-4-neon-medium");
   } finally {
     sipApi.getSettings = origGetSettings;
-    localAgents.set(prevAgents);
     if (prevSettings) unifiedSettings.set(prevSettings);
     activeChatProviderId.set(prevChatP);
     activeChatModel.set(prevChatM);

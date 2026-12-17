@@ -517,6 +517,10 @@ pub async fn chat_with_thinking(
     cancel: &AtomicBool,
     mut on_delta: impl FnMut(&str),
 ) -> Result<String> {
+    // This build only speaks the OpenAI-compatible chat protocol to the endpoint the user configured.
+    if p.protocol != "openai" {
+        return Err(anyhow!("只支持 OpenAI 兼容接口，请在「设置 → AI」重新配置"));
+    }
     if p.protocol == "chatgpt-siwc" || p.id == "chatgpt" {
         let mut last_err = match chat_chatgpt_siwc(p, system, messages, thinking_mode, cancel, &mut on_delta).await {
             Ok(out) => return Ok(out),

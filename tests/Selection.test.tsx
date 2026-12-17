@@ -74,7 +74,7 @@ test("点开划线选色，在更多里写笔记",async()=>{
   await app.waitFor("text:amber|清晨||2");
 });
 
-test("翻译弹窗点卡片不关、点外部遮罩和关闭图标可关，支持复制与切引擎",async()=>{
+test("翻译弹窗点卡片不关、点外部遮罩和关闭图标可关，支持复制与切换目标语言（只用用户 AI 接口，无引擎切换）",async()=>{
   using app=await open("./Selection.tsx",{platform:"macos"});
   await app.press("id:article");
   await app.press("id:sample-translate");
@@ -85,7 +85,7 @@ test("翻译弹窗点卡片不关、点外部遮罩和关闭图标可关，支�
   await app.press("id:translation-copy");
   await app.waitFor("text:已复制");
   expect(app.clipboard()).toBe("河流");
-  await app.press("id:translation-engine-ai");
+  expect(app.shows("id:translation-engine-ai")).toBe(false);
   await app.press("id:translation-target-en");
   await app.press("id:translation-backdrop",{position:{x:24,y:24}});
   await app.wait(250);
