@@ -211,7 +211,7 @@ fn logo(pm: &mut Pixmap, x: f32, y: f32, ink: Rgba) {
     );
     draw_text(
         pm,
-        crate::brand::APP_NAME,
+        crate::brand::APP_NAME_ZH,
         FAM_SANS,
         x + 62.,
         y - 1.,

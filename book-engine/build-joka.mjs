@@ -42,7 +42,7 @@ try{
       art.width=0;
     }
     return result;
-  },brand.name);
+  },brand.nameZh || brand.name);
   if (new Set(themes.map(t=>t.id)).size !== themes.length) throw new Error("模板编号重复");
   const header=`/**
  * [INPUT]: book-engine/build-joka.mjs 读取 Joka 目录并渲染示例。
