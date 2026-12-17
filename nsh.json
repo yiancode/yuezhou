@@ -86,5 +86,21 @@
     "sip-native": {
       "path": "ext/sip-native"
     }
+  },
+  "macos": {
+    "infoPlistStrings": {
+      "zh-Hans": {
+        "CFBundleDisplayName": "阅舟",
+        "CFBundleName": "阅舟"
+      },
+      "zh-Hans-CN": {
+        "CFBundleDisplayName": "阅舟",
+        "CFBundleName": "阅舟"
+      },
+      "en": {
+        "CFBundleDisplayName": "阅舟",
+        "CFBundleName": "阅舟"
+      }
+    }
   }
 }
