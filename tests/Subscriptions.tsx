@@ -17,6 +17,9 @@ const episode = { id: "demo-1", showId: show.id, guid: "demo-1", title: "山间�
   showTitle: show.title, duration: 60, progress: 0, hasTranscript: true, deep: true };
 const bootstrap = sipApi.bootstrap;
 sipApi.bootstrap = async () => ({ ...await bootstrap(), personalFeeds: [feed], shows: [show] });
+// 后台自动刷新会用原生返回的 personalFeeds 覆盖列表；夹具需返回自己的合成订阅，避免被隔离数据目录里的空列表替换。
+sipApi.refreshPersonal = async () => ({ count: 0, added: 0, personalFeeds: [feed] });
+sipApi.refreshSocial = async () => ({ count: 0, added: 0, personalFeeds: [feed] });
 sipApi.listShows = async () => ({ shows: [show] });
 sipApi.listEpisodes = async () => ({ episodes: [episode], hasMore: false });
 sipApi.getEpisodeDetail = async () => ({

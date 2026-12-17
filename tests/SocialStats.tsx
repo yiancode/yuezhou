@@ -274,6 +274,9 @@ const statsData: StatsOverviewPayload = {
 };
 
 let personalFeedsState = [socialFeed];
+// 后台自动刷新会用原生返回的 personalFeeds 覆盖列表；夹具需返回自己的合成动态订阅，避免被隔离数据目录里的空列表替换。
+sipApi.refreshPersonal = async () => ({ count: 0, added: 0, personalFeeds: [...personalFeedsState] });
+sipApi.refreshSocial = async () => ({ count: 0, added: 0, personalFeeds: [...personalFeedsState] });
 const origBootstrap = sipApi.bootstrap;
 const origGetSettings = sipApi.getSettings;
 sipApi.bootstrap = async () => {

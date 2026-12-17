@@ -21,7 +21,8 @@ import type {
 } from "../src/types";
 
 activeChannel.set({ mode: "walk", label: "随机漫步" });
-let settings = { sip: { ...sipSettings(), mediaLayout: "side" }, subcast: {}, providers: [] } as unknown as UnifiedSettings;
+// 本用例验证「自动翻译已开启」时漫步的自动双语；自动翻译自 2026-12-17 起默认关闭，所以夹具里显式开启。
+let settings = { sip: { ...sipSettings(), mediaLayout: "side", autoTranslateTitles: true, autoTranslateSubtitles: true }, subcast: {}, providers: [] } as unknown as UnifiedSettings;
 sipApi.getSettings = async () => settings;
 sipApi.saveSettings = async (patch) => {
   settings = { ...settings, ...patch, sip: { ...settings.sip, ...(patch.sip ?? {}) } } as UnifiedSettings;
