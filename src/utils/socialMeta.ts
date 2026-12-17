@@ -1,11 +1,11 @@
 /**
  * [INPUT]: depends on SocialPostMeta, SocialVideoMeta, SocialLinkCard, RssArticle from ../types and bookServer from ../store/bookStore
  * [OUTPUT]: exports SHOW_XHS_UI_ENTRY, MAC_SAFARI_UA, SOCIAL_PLATFORM_REGISTRY, resolveSocialMediaUrl, unwrapSocialProxyUrl, extractSocialThumbnail, extractArticleThumbnail, extractArticleMediaFlags, parseSocialMeta, platformBadgeMeta, inferSocialAuthPlatform, stripLegacyQuotedTail, extractSocialPlainText, prepareSocialArticleView, formatDisplaySocialHandle, and dedupeSocialSummary
- * [POS]: Single source of truth for parsing structured social envelopes, normalizing/re-signing proxy media URLs, inferring auth prompts, cleaning legacy quote pollution, and deduplicating social headlines across StreamList, ArticleReader, SocialStreamView, Sidebar, PreviewDrawer, DiscoverView, and SocialLoginDialog
+ * [POS]: Single source of truth for parsing structured social envelopes, normalizing/re-signing proxy media URLs, inferring auth prompts, cleaning legacy quote pollution, and deduplicating social headlines across StreamList, ArticleReader, SocialStreamView, Sidebar, PreviewDrawer, DiscoverView, and SocialLoginDialog 注册表含本分支新增的知识星球（microblog）与 WordPress（longform）。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { bookServer } from "../store/bookStore";
-import type { RssArticle, SocialLinkCard, SocialPostMeta, SocialVideoMeta } from "../types";
+import type { RssArticle, SocialLinkCard, SocialLoginPlatform, SocialPostMeta, SocialVideoMeta } from "../types";
 
 export const SHOW_XHS_UI_ENTRY = false;
 
@@ -169,6 +169,30 @@ export const SOCIAL_PLATFORM_REGISTRY: Record<string, PlatformBadgeSpec> = {
     pillClass: "bg-[#FFF1EA] dark:bg-[#331F14]",
     textClass: "text-[#C94D0F] dark:text-[#FF8C52]",
   },
+  zsxq: {
+    id: "zsxq",
+    label: "知识星球",
+    glyph: "星",
+    badgeBg: "#1E9E7A",
+    badgeFg: "#FFFFFF",
+    badgeContainerClass: "bg-[#1E9E7A]",
+    badgeGlyphClass: "text-white",
+    displayHint: "microblog",
+    pillClass: "bg-[#E8F6F1] dark:bg-[#12291F]",
+    textClass: "text-[#16775C] dark:text-[#5FD0AC]",
+  },
+  wordpress: {
+    id: "wordpress",
+    label: "WordPress",
+    glyph: "W",
+    badgeBg: "#2E4A66",
+    badgeFg: "#FFFFFF",
+    badgeContainerClass: "bg-[#2E4A66] dark:bg-[#3D5F80]",
+    badgeGlyphClass: "text-white",
+    displayHint: "longform",
+    pillClass: "bg-[#EAF0F6] dark:bg-[#18222D]",
+    textClass: "text-[#2E4A66] dark:text-[#8FB3D6]",
+  },
   v2ex: {
     id: "v2ex",
     label: "V2EX",
@@ -222,6 +246,8 @@ export const PLATFORM_ORDER = [
   "xiaohongshu",
   "threads",
   "bilibili",
+  "zsxq",
+  "wordpress",
   "rsshub",
 ] as const;
 
@@ -475,6 +501,8 @@ const REFERER_PROXY_HOSTS = [
   "fbcdn.net",
   "zhimg.com",
   "zhihu.com",
+  "zsxq.com",
+  "zsxqcdn.com",
   "redd.it",
   "redditmedia.com",
   "redditstatic.com",
@@ -773,7 +801,7 @@ export function prepareSocialArticleView(
 export function inferSocialAuthPlatform(
   err: unknown,
   hintUrl?: string | null,
-): "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu" | null {
+): SocialLoginPlatform | null {
   const msg = String(err ?? "").toLowerCase();
   if (
     msg.includes("账号本身不可用") ||
@@ -799,6 +827,11 @@ export function inferSocialAuthPlatform(
     msg.includes("过期") ||
     msg.includes("失败");
   if (!hasFailSignal) return null;
+
+  if (msg.includes("知识星球") || msg.includes("zsxq") || hint.includes("zsxq.com")) {
+    // A group the account has not joined cannot be fixed by logging in again.
+    return msg.includes("未加入") ? null : "zsxq";
+  }
 
   if (
     msg.includes("小红书") ||

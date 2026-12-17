@@ -181,6 +181,20 @@ const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
     : []),
   {
     section: "social",
+    subTab: "zsxq",
+    title: "知识星球登录与星球订阅",
+    desc: "扫码登录知识星球、读取并订阅已加入的星球、手动粘贴登录凭证",
+    keywords: "zsxq 知识星球 星球 星主 付费社群 登录 订阅",
+  },
+  {
+    section: "social",
+    subTab: "wordpress",
+    title: "WordPress 站点与应用密码",
+    desc: "用应用密码（Application Password）登录 WordPress 站点，订阅公开、私密与会员文章",
+    keywords: "wordpress wp 博客 blog application password 应用密码 rest api 站点 订阅",
+  },
+  {
+    section: "social",
     subTab: "more",
     title: "更多开放平台与扩展",
     desc: "Bluesky、GitHub、Hacker News 加速模式、Substack、Mastodon、V2EX 与 RSSHub",

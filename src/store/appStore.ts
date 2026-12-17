@@ -32,6 +32,7 @@ import type {
   SipColorMode,
   SipSettings,
   SipThemeId,
+  SocialLoginPlatform,
   StreamModality,
   TaskStatus,
   UnifiedSettings,
@@ -227,7 +228,7 @@ export function closeAiArtifactModal() {
 }
 
 export interface PendingSocialLoginRequest {
-  platform: "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu";
+  platform: SocialLoginPlatform;
   reason?: string;
   onSuccess?: () => void | Promise<void>;
 }

@@ -62,6 +62,9 @@ import type {
   WordMemoryTipsResult,
   RssPreviewResult,
   SocialConfigStatus,
+  SocialLoginPlatform,
+  WordPressSite,
+  ZsxqGroup,
   SocialPreviewResult,
   SocialSearchPerson,
   StatsOverviewPayload,
@@ -1592,6 +1595,24 @@ export const sipApi = {
   // ── Social Subscriptions (X / Weibo / Bluesky / Jike / RSSHub) ────────────
   getSocialConfig: () => rpc<SocialConfigStatus>("/social/config"),
 
+  // ── WordPress（REST API + 应用密码）与知识星球（网页登录 token）──
+  wordpressStatus: () => rpc<{ sites: WordPressSite[]; credentialStore: string }>("/wordpress/status"),
+  wordpressConnect: (site: string, username: string, appPassword: string) =>
+    rpc<{
+      site: string;
+      siteName: string;
+      subscribeInput: string;
+      user: { name: string; username: string; roles: string[] };
+      sites: WordPressSite[];
+    }>("/wordpress/connect", { site, username, appPassword }),
+  wordpressDisconnect: (site: string) =>
+    rpc<{ ok: boolean; sites: WordPressSite[] }>("/wordpress/disconnect", { site }),
+  zsxqStatus: () =>
+    rpc<{ connected: boolean; expired?: boolean; message?: string; user?: { name: string; avatar?: string | null } }>(
+      "/zsxq/status"
+    ),
+  zsxqGroups: () => rpc<{ groups: ZsxqGroup[] }>("/zsxq/groups"),
+
   saveSocialConfig: (patch: {
     showSocial?: boolean;
     rsshubBaseUrl?: string;
@@ -1602,25 +1623,26 @@ export const sipApi = {
     zhihuCookie?: string;
     xhsCookie?: string;
     rsshubKey?: string;
+    zsxqToken?: string;
     xTimelinePreferOfficialApi?: boolean;
   }) => rpc<SocialConfigStatus>("/social/config/save", patch),
 
   resetSocialCircuit: () => rpc<SocialConfigStatus>("/social/reset-circuit"),
 
-  captureSocialCookie: (platform: "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu") =>
+  captureSocialCookie: (platform: SocialLoginPlatform) =>
     rpc<{ captured: boolean; config: SocialConfigStatus }>("/social/capture-cookie", { platform }),
 
-  logoutSocialCookie: (platform: "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu") =>
+  logoutSocialCookie: (platform: SocialLoginPlatform) =>
     rpc<{ ok: boolean; clearedCookies: number; config: SocialConfigStatus }>(
       "/social/logout-cookie",
       { platform }
     ),
 
-  clearSocialWebview: (platform: "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu") =>
+  clearSocialWebview: (platform: SocialLoginPlatform) =>
     rpc<{ ok: boolean; clearedCookies: number }>("/social/clear-webview", { platform }),
 
   testSocialConnection: (
-    platform: "weibo" | "x" | "jike" | "zhihu" | "xiaohongshu" | "bluesky" | "reddit" | "github" | "hn" | "v2ex" | "rsshub"
+    platform: "weibo" | "x" | "jike" | "zhihu" | "xiaohongshu" | "zsxq" | "bluesky" | "reddit" | "github" | "hn" | "v2ex" | "rsshub"
   ) =>
     rpc<{ ok: boolean; ms: number; message: string; fetchMode?: string; notice?: string | null }>(
       "/social/test",

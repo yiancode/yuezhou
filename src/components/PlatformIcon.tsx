@@ -1,5 +1,5 @@
 /**
- * [INPUT]: depends on Image/View from "nsh", and bundled official website favicons under ../../assets/platforms/*.png
+ * [INPUT]: depends on Image/View from "nsh", and bundled official website favicons under ../../assets/platforms/*.png (zsxq/wordpress are neutral placeholder glyphs)
  * [OUTPUT]: exports PLATFORM_ICON_ASSETS and PlatformIcon rendering authentic offline official platform favicons across rounded badges and inline chips
  * [POS]: Shared social platform iconography component used across StreamList, SocialAvatar, SocialStreamView, Sidebar, SettingsSocialPanel, and ArticleReader
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -16,6 +16,8 @@ import rsshubIcon from "../../assets/platforms/rsshub.png";
 import substackIcon from "../../assets/platforms/substack.png";
 import threadsIcon from "../../assets/platforms/threads.png";
 import v2exIcon from "../../assets/platforms/v2ex.png";
+import wordpressIcon from "../../assets/platforms/wordpress.png";
+import zsxqIcon from "../../assets/platforms/zsxq.png";
 import weiboIcon from "../../assets/platforms/weibo.png";
 import xIcon from "../../assets/platforms/x.png";
 import xiaohongshuIcon from "../../assets/platforms/xiaohongshu.png";
@@ -37,6 +39,8 @@ export const PLATFORM_ICON_ASSETS: Record<string, ImageAsset> = {
   v2ex: v2exIcon,
   bilibili: bilibiliIcon,
   rsshub: rsshubIcon,
+  zsxq: zsxqIcon,
+  wordpress: wordpressIcon,
 };
 
 const LIGHT_BACKED_PLATFORMS = new Set(["weibo", "bilibili", "bluesky", "reddit"]);

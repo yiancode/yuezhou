@@ -2305,6 +2305,22 @@ pub fn dispatch(route: &str, body: &str) -> Result<String> {
         }
 
         // ── Social (X / Weibo / Bluesky / RSSHub) ────────────────────────────
+        // ── WordPress (REST API + Application Password) & 知识星球 (web login token) ──
+        "/wordpress/status" => crate::wordpress::status(&state),
+        "/wordpress/connect" => {
+            let site = payload.get("site").and_then(Value::as_str).unwrap_or("");
+            let username = payload.get("username").and_then(Value::as_str).unwrap_or("");
+            let app_password = payload.get("appPassword").and_then(Value::as_str).unwrap_or("");
+            state
+                .rt
+                .block_on(crate::wordpress::connect(&state, site, username, app_password))?
+        }
+        "/wordpress/disconnect" => {
+            let site = payload.get("site").and_then(Value::as_str).unwrap_or("");
+            crate::wordpress::disconnect(&state, site)?
+        }
+        "/zsxq/status" => state.rt.block_on(crate::zsxq::status(&state)),
+        "/zsxq/groups" => state.rt.block_on(crate::zsxq::list_groups(&state))?,
         "/social/config" => social::get_social_config(&state),
         "/social/config/save" => social::save_social_config(&state, &payload)?,
         "/social/reset-circuit" => social::reset_x_circuit(&state),

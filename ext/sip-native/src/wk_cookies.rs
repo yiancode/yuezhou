@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on src/macos_cookies.m C ABI on macOS and serde/serde_json
- * [OUTPUT]: exports read_all_wk_cookies, clear_platform_wk_cookies, fetch_page_via_wkwebview, extract_platform_cookie (X/Weibo/Jike/Zhihu/Xiaohongshu/Bilibili), Bilibili session helpers (bilibili_signed_in, extract_bilibili_cookie), and YouTube WebKit session bridge (has_youtube_login_cookies, youtube_signed_in, extract_youtube_cookie_header, format_youtube_netscape_jar, write_youtube_temp_cookie_file)
+ * [OUTPUT]: exports read_all_wk_cookies, clear_platform_wk_cookies, fetch_page_via_wkwebview, extract_platform_cookie (X/Weibo/Jike/Zhihu/Xiaohongshu/Bilibili/知识星球), Bilibili session helpers (bilibili_signed_in, extract_bilibili_cookie), and YouTube WebKit session bridge (has_youtube_login_cookies, youtube_signed_in, extract_youtube_cookie_header, format_youtube_netscape_jar, write_youtube_temp_cookie_file)
  * [POS]: Native WebKit cookie bridge in ext/sip-native powering one-click in-app X/Weibo/Jike login without DevTools or Keychain prompts
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -158,6 +158,7 @@ pub fn clear_platform_wk_cookies(platform: &str) -> i32 {
         "weibo" => ffi::clear_domains("weibo.cn,weibo.com,sina.com.cn"),
         "jike" => ffi::clear_domains("okjike.com,ruguoapp.com"),
         "zhihu" => ffi::clear_domains("zhihu.com,zhuanlan.zhihu.com"),
+        "zsxq" => ffi::clear_domains("zsxq.com,wx.zsxq.com,api.zsxq.com"),
         "xiaohongshu" => ffi::clear_domains("xiaohongshu.com,www.xiaohongshu.com,edith.xiaohongshu.com"),
         "youtube" => ffi::clear_domains("youtube.com,google.com"),
         "bilibili" => ffi::clear_domains("bilibili.com,www.bilibili.com,api.bilibili.com,passport.bilibili.com,space.bilibili.com"),
@@ -253,6 +254,10 @@ pub fn extract_platform_cookie(platform: &str, cookies: &[WkCookieItem]) -> Opti
                 }
             }
             Some(parts.join("; "))
+        }
+        "zsxq" => {
+            let tok = pick_cookie(cookies, "zsxq_access_token", &["zsxq.com", "wx.zsxq.com", "api.zsxq.com"])?;
+            crate::zsxq_api::extract_token(tok).map(|t| format!("zsxq_access_token={t}"))
         }
         "xiaohongshu" => {
             let web_sess = pick_cookie(cookies, "web_session", &["www.xiaohongshu.com", "xiaohongshu.com"])?;

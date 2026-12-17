@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Popup 在根层显示菜单。SelectionBar 传递原始文章、上下文和选区起点。WordCard 提供选词与语境收藏。WalkView 提供漫步返回按钮。SipTooltip 提供自定义图标悬停提示。SIP_ACCENT 提供品牌橙。bilingual 提供段落双语合成，articleImages 提供文档内联图片归一化与全屏灯箱入口，AdaptiveMediaGrid 提供自适应自然比例画廊，SocialVideoPlayer 提供行内视频播放，HnReaderPane 提供 Hacker News 原文×速读×评论双核阅读。depends on nsh primitives (AudioPlayer, Clipboard, openUrl, Overlay), TextView/Input from "nsh/base", appStore, fonts, socialMeta (incl. formatDisplaySocialHandle), textHighlights, Icons, MediaCardDeckPanel, SipPixelFriend, ReadingType
  * [OUTPUT]: 用收藏夹保存文章，非中文文章/动态与引用自动双语对照（失败或空返回时就近展示行内重试/AI 设置/仅看原文恢复条，零静默吞错），支持微博截断长文与引用按需展开（`/social/weibo-hydrate`）、行内视频播放、外链抓全文与 Hacker News 双核精读，正文/外链/问答图片点击直达全局 MediaLightbox。 exports ArticleReader with Readwise-style header, custom toolbar tooltips, persistent in-article TextView highlights, anchored selection pill, and 3-tab Inspector (AI 对话 | 卡片 | 摘录笔记)
- * [POS]: 信息流或正文加载时先显示骨架。加载结束仍未选文时显示阅读提示。
+ * [POS]: WordPress 动态（platform wordpress）按长文阅读：编辑式标题与原生 HTML 正文。信息流或正文加载时先显示骨架。加载结束仍未选文时显示阅读提示。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { Popup, popupAnchor } from "./Popup";
@@ -612,8 +612,10 @@ export function ArticleReader() {
   });
 
   const socialMeta = computed(() => parseSocialMeta(activeArticle()?.socialMetaJson));
+  // WordPress posts are long-form articles: read them like RSS (editorial masthead + rich HTML), not as social cards.
+  const isLongFormSocial = computed(() => socialMeta()?.platform === "wordpress");
   const isSocialArticle = computed(
-    () => activeArticle()?.origin === "social" || Boolean(socialMeta())
+    () => !isLongFormSocial() && (activeArticle()?.origin === "social" || Boolean(socialMeta()))
   );
   const isHnArticle = computed(() => socialMeta()?.platform === "hn");
   const socialPrepared = computed(() => {

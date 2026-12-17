@@ -1,6 +1,6 @@
 /**
  * [INPUT]: none
- * [OUTPUT]: exports relative time, duration, timestamp formatting, YouTube URL helpers, and social/media URL classifiers (incl. Mastodon/Reddit/GitHub/Substack/V2EX)
+ * [OUTPUT]: exports relative time, duration, timestamp formatting, YouTube URL helpers, and social/media URL classifiers (incl. wordpress:/zsxq: prefixes and 知识星球 group links, Mastodon/Reddit/GitHub/Substack/V2EX)
  * [POS]: Pure formatting utility module used by stream rows, media players, and transcript views
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -108,6 +108,8 @@ export function looksLikeLink(input: string): boolean {
     low.startsWith("xhs:") ||
     low.startsWith("threads:") ||
     low.startsWith("bili:") ||
+    low.startsWith("wordpress:") ||
+    low.startsWith("zsxq:") ||
     s.startsWith("@")
   ) {
     return true;
@@ -152,6 +154,9 @@ export function isLikelySocialUrl(input: string): boolean {
     s.startsWith("xhs:") ||
     s.startsWith("threads:") ||
     s.startsWith("bili:") ||
+    s.startsWith("wordpress:") ||
+    s.startsWith("zsxq:") ||
+    (s.includes("zsxq.com/") && s.includes("/group/")) ||
     /^@[^/\s@]+@[^/\s@]+\.[^/\s@]+/.test(s) ||
     isMastodonProfileUrl(s) ||
     s.includes("x.com/") ||

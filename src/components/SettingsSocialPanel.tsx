@@ -1,6 +1,6 @@
 /**
- * [INPUT]: depends on nsh primitives (signal, Text, View), sipApi, appStore (notify, settingsSubTab, sipSettings, updateSipTypography), xBookmarks store (refreshXStatus), socialMeta (SHOW_XHS_UI_ENTRY), PlatformIcon, SipButton, SocialXTab, SocialPlatformTab, SocialMorePlatformsTab, SocialLoginDialog, JikeFollowsDialog, and Icons
- * [OUTPUT]: exports SettingsSocialPanel social platform center ([X] [微博] [即刻] [知乎] [更多平台], with feature-flagged [小红书]) uniting login, inline per-platform subscriptions, X Bookmarks, and collapsed advanced options
+ * [INPUT]: depends on nsh primitives (signal, Text, View), sipApi, appStore (notify, settingsSubTab, sipSettings, updateSipTypography), xBookmarks store (refreshXStatus), socialMeta (SHOW_XHS_UI_ENTRY), PlatformIcon, SipButton, SocialXTab, SocialPlatformTab, SocialZsxqTab, SocialWordPressTab, SocialMorePlatformsTab, SocialLoginDialog, JikeFollowsDialog, and Icons
+ * [OUTPUT]: exports SettingsSocialPanel social platform center ([X] [微博] [即刻] [知乎] [YouTube] [B 站] [知识星球] [WordPress] [更多平台], with feature-flagged [小红书]) uniting login, inline per-platform subscriptions, X Bookmarks, and collapsed advanced options
  * [POS]: Mounted as Settings › 社交平台 inside SettingsView
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -13,7 +13,7 @@ import {
   updateSipTypography,
 } from "../store/appStore";
 import { refreshXStatus } from "../store/xBookmarks";
-import type { SocialConfigStatus } from "../types";
+import type { SocialConfigStatus, SocialLoginPlatform } from "../types";
 import { SHOW_XHS_UI_ENTRY } from "../utils/socialMeta";
 import { Globe, Ico } from "./Icons";
 import {
@@ -28,17 +28,30 @@ import { SocialMorePlatformsTab } from "./SocialMorePlatformsTab";
 import { SocialPlatformTab, type ManagedSocialPlatform } from "./SocialPlatformTab";
 import { SocialVideoTab, YouTubeBrandIcon } from "./SocialVideoTab";
 import { SocialXTab } from "./SocialXTab";
+import { SocialWordPressTab } from "./SocialWordPressTab";
+import { SocialZsxqTab } from "./SocialZsxqTab";
 import { bilibiliAuth, refreshBilibiliAuthStatus } from "./BilibiliLoginDialog";
 import { refreshYouTubeAuthStatus, youtubeSignedIn } from "./YouTubeLoginDialog";
 
-export type SocialTabId = "x" | "weibo" | "jike" | "zhihu" | "youtube" | "bilibili" | "xiaohongshu" | "more";
-type LoginPlatformId = "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu";
+export type SocialTabId =
+  | "x"
+  | "weibo"
+  | "jike"
+  | "zhihu"
+  | "youtube"
+  | "bilibili"
+  | "xiaohongshu"
+  | "zsxq"
+  | "wordpress"
+  | "more";
+type LoginPlatformId = SocialLoginPlatform;
 type TestPlatformId =
   | "weibo"
   | "x"
   | "jike"
   | "zhihu"
   | "xiaohongshu"
+  | "zsxq"
   | "bluesky"
   | "reddit"
   | "github"
@@ -54,6 +67,8 @@ const SOCIAL_TABS: { id: SocialTabId; label: string }[] = [
   { id: "youtube", label: "YouTube" },
   { id: "bilibili", label: "B 站" },
   ...(SHOW_XHS_UI_ENTRY ? [{ id: "xiaohongshu" as const, label: "小红书" }] : []),
+  { id: "zsxq", label: "知识星球" },
+  { id: "wordpress", label: "WordPress" },
   { id: "more", label: "更多平台" },
 ];
 
@@ -93,6 +108,8 @@ export function SettingsSocialPanel() {
       raw === "youtube" ||
       raw === "bilibili" ||
       (SHOW_XHS_UI_ENTRY && raw === "xiaohongshu") ||
+      raw === "zsxq" ||
+      raw === "wordpress" ||
       raw === "more"
     ) {
       return raw;
@@ -118,6 +135,10 @@ export function SettingsSocialPanel() {
         return Boolean(bilibiliAuth()?.signedIn);
       case "xiaohongshu":
         return Boolean(c.xhsCookieConfigured);
+      case "zsxq":
+        return Boolean(c.zsxqTokenConfigured);
+      case "wordpress":
+        return (c.wordpressSites ?? []).length > 0;
       default:
         return false;
     }
@@ -155,6 +176,7 @@ export function SettingsSocialPanel() {
         jike: "已退出即刻登录态",
         zhihu: "已退出知乎登录态",
         xiaohongshu: "已退出小红书登录态",
+        zsxq: "已退出知识星球登录态",
       };
       notify(labelMap[platform]);
     } catch (e) {
@@ -327,6 +349,24 @@ export function SettingsSocialPanel() {
         />
       </If>
 
+      <If when={activeTab() === "zsxq"}>
+        <SocialZsxqTab
+          cfg={() => cfg()}
+          saving={() => saving()}
+          loggingOut={() => loggingOut()}
+          testingPlatform={() => testingPlatform()}
+          testResults={() => testResults()}
+          onOpenLogin={() => loginPlatform.set("zsxq")}
+          onLogout={() => handleLogout("zsxq")}
+          onRunTest={() => runTest("zsxq")}
+          onSavePatch={savePatch}
+        />
+      </If>
+
+      <If when={activeTab() === "wordpress"}>
+        <SocialWordPressTab cfg={() => cfg()} onReloadConfig={() => void loadConfig()} />
+      </If>
+
       <If when={activeTab() === "youtube" || activeTab() === "bilibili"}>
         <SocialVideoTab platform={activeTab() as "youtube" | "bilibili"} />
       </If>
@@ -352,7 +392,7 @@ export function SettingsSocialPanel() {
           if (p === "x") {
             void refreshXStatus(false);
           }
-          if (p === "x" || p === "weibo" || p === "jike" || p === "zhihu") {
+          if (p === "x" || p === "weibo" || p === "jike" || p === "zhihu" || p === "zsxq") {
             void runTest(p);
           }
         }}

@@ -1,30 +1,31 @@
 /**
  * [INPUT]: depends on nsh primitives (cleanup, effect, signal, Text, View, WebView, WebViewRef), SipDialog, SipButton, sipApi, appStore (notify), Icons
- * [OUTPUT]: exports SocialLoginDialog in-app WKWebView login modal for X (sub-account), Weibo, Zhihu, Xiaohongshu, and Jike (640px desktop viewport + automatic cookie / localStorage token capture)
+ * [OUTPUT]: exports SocialLoginDialog in-app WKWebView login modal for X (sub-account), Weibo, Zhihu, Xiaohongshu, Jike and 知识星球 (640px desktop viewport + automatic cookie / localStorage token capture)
  * [POS]: Shared one-click social login modal invoked by SettingsSocialPanel and PreviewDrawer
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { cleanup, effect, signal, Text, View, WebView, type WebViewRef } from "nsh";
 import { sipApi } from "../api/client";
 import { notify } from "../store/appStore";
-import type { SocialConfigStatus } from "../types";
+import type { SocialConfigStatus, SocialLoginPlatform } from "../types";
 import { MAC_SAFARI_UA } from "../utils/socialMeta";
 import { RefreshCw } from "./Icons";
 import { SipButton } from "./SipButton";
 import { SipSpinner } from "./SipArt";
 import { SipDialog } from "./SipDialog";
 
-const LOGIN_URL: Record<"x" | "weibo" | "jike" | "zhihu" | "xiaohongshu", string> = {
+const LOGIN_URL: Record<SocialLoginPlatform, string> = {
   x: "https://x.com/i/flow/login",
   weibo:
     "https://passport.weibo.com/sso/signin?entry=miniblog&source=miniblog&url=https%3A%2F%2Fweibo.com%2F",
   jike: "https://web.okjike.com",
   zhihu: "https://www.zhihu.com/signin",
   xiaohongshu: "https://www.xiaohongshu.com/explore",
+  zsxq: "https://wx.zsxq.com/login",
 };
 
 export function SocialLoginDialog(props: {
-  platform: () => "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu" | null;
+  platform: () => SocialLoginPlatform | null;
   reason?: () => string | null;
   onClose: () => void;
   onSuccess: (config: SocialConfigStatus) => void;
@@ -155,7 +156,9 @@ export function SocialLoginDialog(props: {
                 ? "已登录知乎，答主与专栏直连已就绪"
                 : p === "xiaohongshu"
                   ? "已登录小红书，笔记直连已就绪"
-                  : "已登录微博，实时直连已就绪"
+                  : p === "zsxq"
+                    ? "已登录知识星球，可以订阅已加入的星球"
+                    : "已登录微博，实时直连已就绪"
         );
         props.onSuccess(res.config);
         props.onClose();
@@ -216,7 +219,9 @@ export function SocialLoginDialog(props: {
                   ? "登录知乎账号"
                   : plat() === "xiaohongshu"
                     ? "登录小红书账号"
-                    : "登录微博"
+                    : plat() === "zsxq"
+                      ? "登录知识星球"
+                      : "登录微博"
           }
           subtitle={() => {
             const custom = props.reason?.();
@@ -229,7 +234,9 @@ export function SocialLoginDialog(props: {
                   ? "使用知乎 App 扫码登录，凭证仅保存在本机，成功后自动读取关闭。"
                   : plat() === "xiaohongshu"
                     ? "使用小红书 App 扫码登录，凭证仅保存在本机，成功后自动读取关闭。"
-                    : "支持微博 App 扫码或密码登录，凭证仅保存在本机。";
+                    : plat() === "zsxq"
+                      ? "使用知识星球 App 或微信扫码登录；登录凭证存入系统钥匙串，只用于读取你已加入的星球。"
+                      : "支持微博 App 扫码或密码登录，凭证仅保存在本机。";
           }}
           bodyClass="flex-1 flex-col overflow-hidden bg-white dark:bg-[#141311]"
           footerLeft={

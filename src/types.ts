@@ -300,6 +300,24 @@ export type JikeFollowingResult = SocialFollowingResult;
 export type WeiboFollowingResult = SocialFollowingResult;
 export type ZhihuFollowingResult = SocialFollowingResult;
 
+/** Platforms with an in-app WebKit login whose cookie is captured into the keychain. */
+export type SocialLoginPlatform = "x" | "weibo" | "jike" | "zhihu" | "xiaohongshu" | "zsxq";
+
+export interface WordPressSite {
+  site: string;
+  username: string;
+}
+
+export interface ZsxqGroup {
+  groupId: string;
+  name: string;
+  avatar?: string | null;
+  owner: string;
+  kind: string;
+  url: string;
+  subscribeInput: string;
+}
+
 export interface SocialConfigStatus {
   showSocial: boolean;
   rsshubBaseUrl: string;
@@ -325,6 +343,11 @@ export interface SocialConfigStatus {
   xCircuitReason?: string;
   rsshubKeyConfigured: boolean;
   rsshubKeyMask: string;
+  /** 知识星球网页登录 token（钥匙串中，界面只拿到打码后的掩码）。 */
+  zsxqTokenConfigured?: boolean;
+  zsxqTokenMask?: string;
+  /** 已保存应用密码的 WordPress 站点（不含密码）。 */
+  wordpressSites?: WordPressSite[];
   platforms?: SocialPlatformSpec[];
   presets: { label: string; url: string }[];
 }

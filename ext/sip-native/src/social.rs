@@ -1,5 +1,5 @@
 /**
- * [INPUT]: depends on state::SipState, rss_db::{PersonalFeed, RssArticle}, rss_api::{parse_feed_xml, sha256_short}, hn, social_filter, weibo, x_client, xiaohongshu, reqwest, regex, serde_json, chrono
+ * [INPUT]: depends on wordpress / wordpress_api（WordPress REST 订阅）, zsxq / zsxq_api（知识星球订阅）, state::SipState, rss_db::{PersonalFeed, RssArticle}, rss_api::{parse_feed_xml, sha256_short}, hn, social_filter, weibo, x_client, xiaohongshu, reqwest, regex, serde_json, chrono
  * [OUTPUT]: exports X / Weibo (users + SuperTopics + live search + following import + resilient longtext hydration + truncation metadata + single-post clip) / Bluesky / Jike (users + topics + live search + following import) / Xiaohongshu (delegated WKWebView search, profile notes & lazy note hydration) / RSSHub social target resolver, live person & topic search, platform connector registry, Bluesky 4-embed extractor, tiered direct/Cookie/RSSHub fetchers, credential & circuit-breaker management, connection test, and unified social AI material builder
  * [POS]: Native social subscription engine in ext/sip-native unifying micro-posts into Sip's local RSS/Knowledge pipeline
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -203,6 +203,10 @@ pub enum SocialTarget {
     BilibiliUser { uid: String },
     RssHub { route: String },
     DirectFeed { url: String, platform: String, handle: String },
+    /// A WordPress site (normalized base URL), read through its REST API.
+    WordPress { site: String },
+    /// A 知识星球 group the signed-in account has joined.
+    Zsxq { group_id: String },
 }
 
 impl SocialTarget {
@@ -250,6 +254,8 @@ impl SocialTarget {
             SocialTarget::BilibiliUser { uid } => format!("https://space.bilibili.com/{uid}"),
             SocialTarget::RssHub { route } => format!("rsshub://{}", route.trim_start_matches('/')),
             SocialTarget::DirectFeed { url, .. } => url.clone(),
+            SocialTarget::WordPress { site } => format!("{}{site}", crate::wordpress_api::TARGET_PREFIX),
+            SocialTarget::Zsxq { group_id } => crate::zsxq_api::group_url(group_id),
         }
     }
 
@@ -270,6 +276,8 @@ impl SocialTarget {
             SocialTarget::XiaohongshuUser { .. } => "xiaohongshu",
             SocialTarget::ThreadsUser { .. } => "threads",
             SocialTarget::BilibiliUser { .. } => "bilibili",
+            SocialTarget::WordPress { .. } => "wordpress",
+            SocialTarget::Zsxq { .. } => "zsxq",
             SocialTarget::RssHub { route } => {
                 let r = route.trim_start_matches('/').to_ascii_lowercase();
                 if r.starts_with("twitter/") || r.starts_with("x/") {
@@ -371,6 +379,10 @@ impl SocialTarget {
             SocialTarget::BilibiliUser { uid } => format!("B站:{uid}"),
             SocialTarget::RssHub { route } => format!("rsshub://{}", route.trim_start_matches('/')),
             SocialTarget::DirectFeed { handle, .. } => handle.clone(),
+            SocialTarget::WordPress { site } => {
+                site.trim_start_matches("https://").trim_start_matches("http://").to_string()
+            }
+            SocialTarget::Zsxq { group_id } => format!("星球:{group_id}"),
         }
     }
 }
@@ -392,6 +404,19 @@ pub fn resolve_social_target(raw: &str) -> Option<SocialTarget> {
             return Some(SocialTarget::RssHub {
                 route: route.to_string(),
             });
+        }
+    }
+
+    // WordPress needs an explicit prefix (plain blog URLs keep using their RSS feed): wordpress:https://example.com
+    if low.starts_with(crate::wordpress_api::TARGET_PREFIX) {
+        return crate::wordpress_api::normalize_site_url(trimmed)
+            .ok()
+            .map(|site| SocialTarget::WordPress { site });
+    }
+    // 知识星球: https://wx.zsxq.com/group/<id> or zsxq:<id>
+    if low.starts_with("zsxq:") || (low.contains("zsxq.com/") && low.contains("/group/")) {
+        if let Some(group_id) = crate::zsxq_api::extract_group_id(trimmed) {
+            return Some(SocialTarget::Zsxq { group_id });
         }
     }
 
@@ -863,6 +888,8 @@ pub fn list_platform_specs(state: &SipState) -> Vec<SocialPlatformSpec> {
     let (has_jk, jk_mask) = mask_secret(get_secret(state, KEY_JIKE_COOKIE));
     let (has_zh, zh_mask) = mask_secret(get_secret(state, KEY_ZHIHU_COOKIE));
     let (has_xhs, xhs_mask) = mask_secret(get_secret(state, KEY_XHS_COOKIE));
+    let (has_zsxq, zsxq_mask) = mask_secret(get_secret(state, crate::zsxq::KEY_ZSXQ_TOKEN));
+    let wp_sites = crate::wordpress::list_sites(state).len();
     vec![
         SocialPlatformSpec {
             id: "x".to_string(),
@@ -931,6 +958,28 @@ pub fn list_platform_specs(state: &SipState) -> Vec<SocialPlatformSpec> {
             supports_search: true,
         },
         SocialPlatformSpec {
+            id: "zsxq".to_string(),
+            name: "知识星球".to_string(),
+            short_label: "知识星球".to_string(),
+            auth_kind: "webkit_login".to_string(),
+            login_url: Some("https://wx.zsxq.com/login".to_string()),
+            placeholder: "https://wx.zsxq.com/group/星球ID（仅限已加入的星球）".to_string(),
+            connected: has_zsxq,
+            account_mask: zsxq_mask,
+            supports_search: false,
+        },
+        SocialPlatformSpec {
+            id: "wordpress".to_string(),
+            name: "WordPress".to_string(),
+            short_label: "WordPress".to_string(),
+            auth_kind: "app_password".to_string(),
+            login_url: None,
+            placeholder: "wordpress:https://example.com".to_string(),
+            connected: wp_sites > 0,
+            account_mask: if wp_sites > 0 { format!("已登录 {wp_sites} 个站点") } else { "公开文章免登录".to_string() },
+            supports_search: false,
+        },
+        SocialPlatformSpec {
             id: "reddit".to_string(),
             name: "Reddit".to_string(),
             short_label: "Reddit".to_string(),
@@ -986,6 +1035,7 @@ pub fn get_social_config(state: &SipState) -> Value {
     let (has_zh, zh_mask) = mask_secret(get_secret(state, KEY_ZHIHU_COOKIE));
     let (has_xhs, xhs_mask) = mask_secret(get_secret(state, KEY_XHS_COOKIE));
     let (has_rh, rh_mask) = mask_secret(get_secret(state, KEY_RSSHUB_KEY));
+    let (has_zsxq, zsxq_mask) = mask_secret(get_secret(state, crate::zsxq::KEY_ZSXQ_TOKEN));
     let (x_circuit_open, x_circuit_rem, x_circuit_reason) = crate::x_client::circuit_status();
     let xhs_circuit = crate::xiaohongshu::is_xhs_circuit_open();
     let x_sync = crate::x_bookmarks::load_x_sync_settings(state);
@@ -1016,6 +1066,9 @@ pub fn get_social_config(state: &SipState) -> Value {
         "xCircuitReason": x_circuit_reason,
         "rsshubKeyConfigured": has_rh,
         "rsshubKeyMask": rh_mask,
+        "zsxqTokenConfigured": has_zsxq,
+        "zsxqTokenMask": zsxq_mask,
+        "wordpressSites": crate::wordpress::list_sites(state),
         "platforms": platforms,
         "presets": [
             { "label": "RSSHub 官方", "url": "https://rsshub.app" },
@@ -1060,6 +1113,7 @@ pub fn capture_webview_cookie(state: &SipState, platform: &str) -> Result<Value>
             state.set_local_api_key(KEY_XHS_COOKIE, &extracted)?;
             crate::xiaohongshu::reset_xhs_circuit();
         }
+        "zsxq" => crate::zsxq::save_token(state, &extracted)?,
         _ => return Err(anyhow!("不支持一键登录捕获的平台：{platform}")),
     }
     Ok(json!({
@@ -1090,6 +1144,7 @@ pub fn logout_platform_cookie(state: &SipState, platform: &str) -> Result<Value>
             state.set_local_api_key(KEY_XHS_COOKIE, "")?;
             crate::xiaohongshu::reset_xhs_circuit();
         }
+        "zsxq" => crate::zsxq::save_token(state, "")?,
         _ => return Err(anyhow!("未知平台：{platform}")),
     }
     let cleared = crate::wk_cookies::clear_platform_wk_cookies(platform);
@@ -1119,6 +1174,12 @@ pub fn save_social_config(state: &SipState, payload: &Value) -> Result<Value> {
             state,
             &json!({ "timelinePreferOfficialApi": prefer }),
         )?;
+    }
+    if let Some(v) = payload.get("zsxqToken").and_then(Value::as_str) {
+        crate::zsxq::save_token(state, v)?;
+        if v.trim().is_empty() {
+            crate::wk_cookies::clear_platform_wk_cookies("zsxq");
+        }
     }
     for (field, slot) in [
         ("weiboCookie", KEY_WEIBO_COOKIE),
@@ -4404,7 +4465,8 @@ async fn fetch_jike_topic(
     ))
 }
 
-const RSS_FETCH_UA: &str = "SipReader/0.3 (+https://sip.qiaomu.ai)";
+/// Identifies the app (from brand/brand.json) to feed servers, instead of the upstream Sip reader.
+static RSS_FETCH_UA: Lazy<String> = Lazy::new(|| format!("{}/{} (RSS reader)", crate::brand::SLUG, env!("CARGO_PKG_VERSION")));
 
 fn friendly_social_http_error(url: &str, code: u16) -> anyhow::Error {
     if url.contains("rsshub.app") {
@@ -4433,7 +4495,7 @@ pub(crate) async fn fetch_social_rss_xml(
     let resp = state
         .http()
         .get(url)
-        .header("User-Agent", RSS_FETCH_UA)
+        .header("User-Agent", RSS_FETCH_UA.as_str())
         .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")
         .send()
         .await?;
@@ -4564,7 +4626,7 @@ async fn fetch_mastodon_user(
     if let Ok(resp) = state
         .http()
         .get(&lookup_url)
-        .header("User-Agent", RSS_FETCH_UA)
+        .header("User-Agent", RSS_FETCH_UA.as_str())
         .header("Accept", "application/json")
         .send()
         .await
@@ -4597,7 +4659,7 @@ async fn fetch_mastodon_user(
                     if let Ok(st_resp) = state
                         .http()
                         .get(&st_url)
-                        .header("User-Agent", RSS_FETCH_UA)
+                        .header("User-Agent", RSS_FETCH_UA.as_str())
                         .header("Accept", "application/json")
                         .send()
                         .await
@@ -4790,7 +4852,7 @@ async fn fetch_reddit_feed(
     let resp = state
         .http()
         .get(&direct_rss)
-        .header("User-Agent", RSS_FETCH_UA)
+        .header("User-Agent", RSS_FETCH_UA.as_str())
         .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")
         .send()
         .await?;
@@ -4832,6 +4894,8 @@ async fn fetch_by_target(
     bypass_cooldown: bool,
 ) -> Result<SocialFetchOutcome> {
     match target {
+        SocialTarget::WordPress { site } => crate::wordpress::fetch_site(state, feed_id, site).await,
+        SocialTarget::Zsxq { group_id } => crate::zsxq::fetch_group(state, feed_id, group_id).await,
         SocialTarget::WeiboUid { uid } => {
             let (name, av, site, arts) = fetch_weibo_user(state, feed_id, uid).await?;
             Ok(SocialFetchOutcome {
@@ -5317,6 +5381,10 @@ pub async fn refresh_all_social_feeds(state: &SipState) -> Result<(usize, usize,
             && (crate::xiaohongshu::is_xhs_circuit_open().is_some()
                 || now_ms - feed.updated_at < 30 * 60 * 1000)
         {
+            continue;
+        }
+        // 知识星球: at most one automatic refresh per group every 20 minutes (account-safety pacing).
+        if feed.platform == "zsxq" && now_ms - feed.updated_at < 20 * 60 * 1000 {
             continue;
         }
         if let Ok((n, added)) = refresh_social_feed(state, &feed).await {
@@ -6917,6 +6985,22 @@ pub async fn test_social_connection(state: &SipState, platform: &str) -> Result<
                 Err(anyhow!("RSSHub 返回 HTTP {}", resp.status().as_u16()))
             }
         }
+        "zsxq" => {
+            let st = crate::zsxq::status(state).await;
+            if st["connected"].as_bool() != Some(true) || st.get("message").is_some() {
+                let msg = st["message"].as_str().unwrap_or("还没有登录知识星球");
+                return Err(anyhow!("{msg}"));
+            }
+            let groups = crate::zsxq::list_groups(state).await?;
+            let n = groups["groups"].as_array().map(Vec::len).unwrap_or(0);
+            let who = st["user"]["name"].as_str().unwrap_or("当前账号");
+            Ok(json!({
+                "ok": true,
+                "ms": started.elapsed().as_millis() as i64,
+                "message": format!("知识星球登录有效（{who}），已加入 {n} 个星球"),
+                "fetchMode": "zsxq_web",
+            }))
+        }
         _ => Err(anyhow!("未知测试平台：{platform}")),
     }
 }
@@ -7808,6 +7892,28 @@ mod tests {
         assert_eq!(qv.url, "/p?u=https://cdnv2.ruguoapp.com/qvid.mp4");
         assert_eq!(qv.poster.as_deref(), Some("/p?u=https://cdn.jellow.site/qthumb.jpg"));
         assert_eq!(qv.duration_ms, Some(18_000));
+    }
+
+    #[test]
+    fn resolves_wordpress_and_zsxq_targets() {
+        let wp = resolve_social_target("wordpress:https://Example.com/blog/wp-admin/").unwrap();
+        assert_eq!(wp, SocialTarget::WordPress { site: "https://example.com/blog".into() });
+        assert_eq!(wp.platform(), "wordpress");
+        assert_eq!(wp.canonical_url(), "wordpress:https://example.com/blog");
+        // Feeds store the canonical URL and resolve it again on refresh.
+        assert_eq!(resolve_social_target(&wp.canonical_url()), Some(wp.clone()));
+        assert_eq!(wp.handle_label(), "example.com/blog");
+        // Plain http (non-local) is refused so an Application Password never travels unencrypted.
+        assert_eq!(resolve_social_target("wordpress:http://example.com"), None);
+        // A plain blog URL without the prefix is not hijacked (it keeps using its RSS feed).
+        assert!(!matches!(resolve_social_target("https://example.com/blog"), Some(SocialTarget::WordPress { .. })));
+
+        let z = resolve_social_target("https://wx.zsxq.com/group/88885124155152").unwrap();
+        assert_eq!(z, SocialTarget::Zsxq { group_id: "88885124155152".into() });
+        assert_eq!(z.platform(), "zsxq");
+        assert_eq!(resolve_social_target(&z.canonical_url()), Some(z.clone()));
+        assert_eq!(resolve_social_target("zsxq:123456789"), Some(SocialTarget::Zsxq { group_id: "123456789".into() }));
+        assert_eq!(resolve_social_target("https://wx.zsxq.com/"), None);
     }
 
     #[test]

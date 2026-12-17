@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on tokio::net::TcpListener, tokio::io, book_db::BookDb, system_fonts::resolve_system_font_path, hackerbooks::cover, assets/book-engine/, assets/fonts/ 和 Joka 离线脚本
- * [OUTPUT]: 提供 /fonts/system/ 本机白名单字体直出、/img-proxy 防盗链图片代理（微博/X/公众号）与 /yt-embed（双栈 127.0.0.1+[::1] 绑定、strict-origin-when-cross-origin Referrer-Policy、无边框 yt-shield 交互层与 YT.Player 双向控制桥）。exports BookAssetServer serving embedded offline book engine, fonts, covers, and HTTP Range-streamed book files on localhost/127.0.0.1
+ * [OUTPUT]: 提供 /fonts/system/ 本机白名单字体直出、/img-proxy 防盗链图片代理（微博/X/公众号/知识星球）与 /yt-embed（双栈 127.0.0.1+[::1] 绑定、strict-origin-when-cross-origin Referrer-Policy、无边框 yt-shield 交互层与 YT.Player 双向控制桥）。exports BookAssetServer serving embedded offline book engine, fonts, covers, and HTTP Range-streamed book files on localhost/127.0.0.1
  * [POS]: Zero-CORS local loopback HTTP server powering WKWebView book canvas and native Bookshelf cover images
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -204,6 +204,12 @@ pub(crate) fn allowed_proxy_referer(url: &str) -> Option<&'static str> {
         .any(|d| host_matches(&host, d))
     {
         return Some("https://www.zhihu.com/");
+    }
+    if ["zsxq.com", "zsxqcdn.com"]
+        .iter()
+        .any(|d| host_matches(&host, d))
+    {
+        return Some("https://wx.zsxq.com/");
     }
     if ["redd.it", "redditmedia.com", "redditstatic.com"]
         .iter()
@@ -1214,6 +1220,10 @@ mod tests {
         assert_eq!(
             allowed_proxy_referer("https://scontent.cdninstagram.com/v/t50/video.mp4"),
             Some("https://www.threads.net/")
+        );
+        assert_eq!(
+            allowed_proxy_referer("https://images.zsxq.com/FkAbCd?imageMogr2/auto-orient"),
+            Some("https://wx.zsxq.com/")
         );
         assert_eq!(
             allowed_proxy_referer("https://picx.zhimg.com/v2-abc_r.jpg"),

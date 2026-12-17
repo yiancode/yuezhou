@@ -9,6 +9,6 @@
 - about-reward-qr.png — 关于页赞赏码。
 - about-wechat-qr.jpg — 关于页微信二维码。
 - fonts/ — 应用内字体。
-- platforms/ — 15 个社交平台官网抓取并归一化的 64×64 PNG 图标，见 [platforms/AGENTS.md](platforms/AGENTS.md)。
+- platforms/ — 15 个社交平台官网抓取并归一化的 64×64 PNG 图标，另有本分支新增的知识星球、WordPress 中性占位字形，见 [platforms/AGENTS.md](platforms/AGENTS.md)。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md
