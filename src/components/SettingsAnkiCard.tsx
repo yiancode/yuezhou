@@ -11,10 +11,11 @@ import { notify } from "../store/appStore";
 import { SIP_ACCENT } from "../utils/tokens";
 import { Check, Ico } from "./Icons";
 import { SipButton } from "./SipButton";
+import { BRAND_NAME } from "../brand";
 
 export function SettingsAnkiCard() {
   const ankiUrl = signal("http://127.0.0.1:8765");
-  const ankiDeck = signal("Sip · 细品生词本");
+  const ankiDeck = signal(`${BRAND_NAME} 生词本`);
   const ankiTesting = signal(false);
   const ankiSyncing = signal(false);
   const ankiStatus = signal<string | null>(null);
@@ -48,7 +49,7 @@ export function SettingsAnkiCard() {
               const v = e.value;
               ankiDeck.set(v);
             }}
-            placeholder="牌组名（如 Sip · 细品生词本）"
+            placeholder={`牌组名（如 ${BRAND_NAME} 生词本）`}
             class="h-9 rounded-lg border border-border bg-sidebar px-3 text-[12.5px]"
           />
         </View>

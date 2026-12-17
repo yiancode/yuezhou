@@ -301,7 +301,7 @@ pub async fn qiaomu_ebook_activate(state: &SipState, code: &str) -> Result<Value
         .json(&json!({
             "code": clean,
             "installationId": install_id,
-            "deviceName": "Sip · 细品 macOS"
+            "deviceName": format!("{} macOS", crate::brand::APP_NAME)
         }))
         .send()
         .await?;

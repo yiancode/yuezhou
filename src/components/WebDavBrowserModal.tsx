@@ -29,6 +29,7 @@ import {
 import { SipSpinner } from "./SipArt";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return "";
@@ -157,7 +158,7 @@ export function WebDavBrowserModal() {
       await reloadBooks();
       void reloadWebDavStatus();
       selectedPaths.set(new Set());
-      notify(`已将 ${res.importedCount} 本书加入 Sip 书架`);
+      notify(`已将 ${res.importedCount} 本书加入 ${BRAND_NAME} 书架`);
       await loadDir(currentPath());
     } catch (e) {
       notify(`加入书架失败：${String(e)}`, "error");

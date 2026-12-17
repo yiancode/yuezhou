@@ -206,9 +206,10 @@ test("Sip (细品) E2E 2: SubCast Underline Tabs, Aa In-Video Bilingual Overlay,
   await app.waitFor("text:一键网络诊断");
 
   await app.press("id:settings-nav-about");
-  await app.waitFor("text:检查增量更新");
-  expect(app.shows("text:关注公众号")).toBe(true);
-  expect(app.shows("text:请我喝杯咖啡")).toBe(true);
+  await app.waitFor("id:about-upstream-card");
+  expect(app.shows("text:开源与许可")).toBe(true);
+  expect(app.shows("text:检查增量更新")).toBe(false);
+  expect(app.shows("text:请我喝杯咖啡")).toBe(false);
   expect(app.shows("text:使用指南")).toBe(true);
 
   // 仅手动打开使用指南，直接显示内容。
@@ -217,7 +218,7 @@ test("Sip (细品) E2E 2: SubCast Underline Tabs, Aa In-Video Bilingual Overlay,
   expect(app.shows("id:onboarding-splash")).toBe(false);
   expect(app.shows("text:AI 与离线转写")).toBe(true);
   await app.press("id:onboarding-skip-btn");
-  await app.waitFor("text:检查增量更新");
+  await app.waitFor("id:about-upstream-card");
 
   // Open Knowledge Hub views via Sidebar「知识本」tabs (if visible) or Cmd+K (always accessible)
   if (app.shows("id:sidebar-knowledge-btn")) {

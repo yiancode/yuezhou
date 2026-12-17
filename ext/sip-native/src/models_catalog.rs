@@ -246,8 +246,7 @@ async fn request_json(
 
     if provider_id == "openrouter" || url.contains("openrouter.ai") {
         req = req
-            .header("HTTP-Referer", "https://sip.qiaomu.ai")
-            .header("X-Title", "Sip");
+            .header("X-Title", crate::brand::APP_NAME);
     }
 
     let resp = req

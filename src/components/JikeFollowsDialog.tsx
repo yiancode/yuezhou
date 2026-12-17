@@ -19,6 +19,7 @@ import { Check, Eye, Ico, RefreshCw, Search } from "./Icons";
 import { SipSpinner } from "./SipArt";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 interface FollowsDialogCopy {
   platform: "jike" | "weibo" | "zhihu";
@@ -62,7 +63,7 @@ const FOLLOWS_COPY: Record<"jike" | "weibo" | "zhihu", FollowsDialogCopy> = {
     filterPlaceholder: "筛选昵称 / 圈子名…",
     loadingText: "正在拉取即刻关注列表与圈子…",
     expiredDesc: "请重新扫码登录即刻，完成后将自动同步你关注的即友与圈子。",
-    loggedOutDesc: "使用即刻 App 扫码登录，即可把关注列表和加入的圈子批量导入 Sip。",
+    loggedOutDesc: `使用即刻 App 扫码登录，即可把关注列表和加入的圈子批量导入 ${BRAND_NAME}。`,
     loginBtn: "扫码登录即刻",
     emptyFilter: "没有匹配当前关键词的即友或圈子",
     emptyUsers: "当前账号暂无已关注的即友",
@@ -86,7 +87,7 @@ const FOLLOWS_COPY: Record<"jike" | "weibo" | "zhihu", FollowsDialogCopy> = {
     filterPlaceholder: "筛选博主昵称 / 超话名…",
     loadingText: "正在拉取微博关注列表与超话…",
     expiredDesc: "请重新登录微博，完成后将自动同步你关注的博主与超话。",
-    loggedOutDesc: "扫码或密码登录微博后，即可把关注博主和超话批量导入 Sip。",
+    loggedOutDesc: `扫码或密码登录微博后，即可把关注博主和超话批量导入 ${BRAND_NAME}。`,
     loginBtn: "登录微博",
     emptyFilter: "没有匹配当前关键词的博主或超话",
     emptyUsers: "当前账号暂无已关注的微博博主",
@@ -110,7 +111,7 @@ const FOLLOWS_COPY: Record<"jike" | "weibo" | "zhihu", FollowsDialogCopy> = {
     filterPlaceholder: "筛选答主昵称 / 专栏名…",
     loadingText: "正在拉取知乎关注列表与专栏…",
     expiredDesc: "请重新扫码登录知乎，完成后将自动同步你关注的答主与专栏。",
-    loggedOutDesc: "扫码或登录知乎后，即可把关注的答主和专栏批量导入 Sip。",
+    loggedOutDesc: `扫码或登录知乎后，即可把关注的答主和专栏批量导入 ${BRAND_NAME}。`,
     loginBtn: "登录知乎",
     emptyFilter: "没有匹配当前关键词的答主或专栏",
     emptyUsers: "当前账号暂无已关注的知乎答主",

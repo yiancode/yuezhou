@@ -1034,7 +1034,8 @@ pub async fn ask_article(
     }
     let trimmed_body = crate::social::build_article_ai_material(state, &article, 24_000);
     let system = format!(
-        "你是 Sip（细品）AI 阅读学习助手。请基于以下文章或动态内容，用清晰、克制、有深度的中文回答用户问题；不要编造内容中没有的事实。\n\n标题：{}\n来源：{}\n\n内容：\n{}",
+        "你是 {} AI 阅读学习助手。请基于以下文章或动态内容，用清晰、克制、有深度的中文回答用户问题；不要编造内容中没有的事实。\n\n标题：{}\n来源：{}\n\n内容：\n{}",
+        crate::brand::APP_NAME_ZH,
         article.title_zh.as_deref().unwrap_or(&article.title),
         article.source_name,
         trimmed_body
@@ -1406,7 +1407,7 @@ pub async fn tts_preview(state: &SipState, payload: &Value) -> Result<Value> {
         .get("text")
         .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or("你好，这是 Sip 细品语音朗读试听，慢下来，细品每一份好内容。");
+        .unwrap_or("你好，这是语音朗读试听。慢下来，读好每一份内容。");
     let rate = payload.get("rate").and_then(Value::as_f64).unwrap_or(1.0);
     let req = speech::TtsRequest {
         engine: engine.to_string(),

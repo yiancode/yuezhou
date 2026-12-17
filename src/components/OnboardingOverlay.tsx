@@ -40,6 +40,7 @@ import {
 import { SipBrewLogo } from "./SipArt";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 const STEPS = [
   { id: 0, label: "全模态精读", icon: BookOpen },
@@ -48,7 +49,7 @@ const STEPS = [
   { id: 3, label: "效率快捷键", icon: Keyboard },
 ] as const;
 
-const HEADLINE_WORDS = ["细品信息，", "沉淀所思。"] as const;
+const HEADLINE_WORDS = ["慢读信息，", "沉淀所思。"] as const;
 
 const FEATURES = [
   {
@@ -118,7 +119,7 @@ export function OnboardingOverlay() {
     <If when={onboardingOpen()}>
       <SipDialog
         width={740}
-        title="欢迎使用 Sip · 细品"
+        title={`欢迎使用 ${BRAND_NAME}`}
         titleLeading={<SipBrewLogo size={24} />}
         testID="onboarding-overlay"
         closeTestID="onboarding-close"
@@ -168,7 +169,7 @@ export function OnboardingOverlay() {
               when={step() < STEPS.length - 1}
               else={
                 <SipButton
-                  label="开始使用 Sip"
+                  label={`开始使用 ${BRAND_NAME}`}
                   size="sm"
                   variant="primary"
                   onPress={close}

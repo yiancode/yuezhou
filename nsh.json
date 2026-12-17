@@ -1,11 +1,11 @@
 {
-  "name": "Sip",
-  "id": "ai.qiaomu.sip",
-  "icon": "assets/app-icon.png",
-  "version": "0.3.7",
-  "build": 16,
+  "name": "ReaderNext",
+  "id": "app.readernext.desktop",
+  "icon": "brand/app-icon.png",
+  "version": "0.1.0",
+  "build": 1,
   "window": {
-    "title": "Sip · 细品",
+    "title": "ReaderNext",
     "defaultSize": {
       "width": 1380,
       "height": 860
@@ -79,15 +79,6 @@
         "sip-accent": "#F59E56",
         "sip-dot": "#F59E56"
       }
-    }
-  },
-  "updater": {
-    "github": "joeseesun/sip",
-    "publicKey": "fYkd6jSYWSSATKf9swnoylGkVEO5biDGcZ4E6SjXcR0=",
-    "packages": {
-      "roots": [
-        "1RGc1XfL+tH1GG5Wqf03uKZMzCtGL5Z7Dh23WtpbfRo="
-      ]
     }
   },
   "dependencies": {

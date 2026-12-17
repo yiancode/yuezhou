@@ -10,6 +10,7 @@ import { notify } from "../store/appStore";
 import { bookAppearance, reloadBooks, updateBookAppearance } from "../store/bookStore";
 import { ArtToggle } from "./ArtControls";
 import { SipButton } from "./SipButton";
+import { BRAND_NAME } from "../brand";
 
 function paths(){
   const cfg=bookAppearance();
@@ -65,7 +66,7 @@ export function WatchFolders(){
       <If when={paths().length>0}><SipButton label="立即检查" loading={busy} loadingLabel="检查中…" onPress={()=>scan(true)}/></If>
       <SipButton testID="watch-add" variant="primary" label="添加文件夹" disabled={locked} onPress={add}/>
     </View>
-    <Text class="text-[12px] leading-[19px] text-[#756F69] dark:text-[#BCB6AC]">Sip 运行时每分钟检查一次，递归扫描所选文件夹及其子文件夹内的新书。移除文件夹会保留已导入的书。</Text>
+    <Text class="text-[12px] leading-[19px] text-[#756F69] dark:text-[#BCB6AC]">{BRAND_NAME} 运行时每分钟检查一次，递归扫描所选文件夹及其子文件夹内的新书。移除文件夹会保留已导入的书。</Text>
     <Each of={paths()}>{dir=>
       <View class="flex-row items-center gap-2 rounded-lg px-3 py-1.5 bg-black/[0.03] dark:bg-white/[0.05]">
         <Text class="flex-1 text-[12px] text-[#49453F] dark:text-[#D5D1CA]">{dir()}</Text>

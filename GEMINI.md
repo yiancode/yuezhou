@@ -2,6 +2,7 @@
 Native Shell (nsh 0.9) + TSX (Solid Signals) + Embedded WKWebView Book Engine (`foliate-js` + `pdfjs-dist` + `marked`) + Rust (`ext/sip-native` + `subcast-core`) + SQLite + Lucide (`nsh-icon-lucide`)
 
 <directory>
+brand/ - 本分支的品牌唯一来源：brand.json（产品名、中文名、窗口标题、bundle id、图标路径、上游署名）与占位图标 app-icon.png / logo.png。改名或换图标只改这里，再运行 scripts/apply-brand.py。
 .github/ - 缺陷、建议与 PR 模板。
 docs/ - 发布与 Apple 公证手册（RELEASING.md）及 README 使用的界面截图和海报样张。
 licenses/ - 随源码分发的第三方许可。NOTICE.md 说明来源。
@@ -12,7 +13,7 @@ book-engine/ - 构建 Joka 离线画布和海报样张。Offline esbuild bundler
 ext/subcast-core/ - Vendored standalone media/podcast/YouTube/ASR/TTS/AI/vocab core crate (synced with SubCast v0.3.28 + QuickJS-ng/BgUtil PO-Token YouTube extraction, cloud+local shadowing, dynamic proxy refresh, and fast multi-engine free translation with Microsoft Edge / Google2 / Google / Yandex / DeepL Free + 5-min endpoint cooldowns, with `assets/logo.png` so Sip builds with zero sibling-repo dependencies)
 ext/sip-native/ - Native Rust backend engine (RSS/Atom/OPML, 5s-TTL dynamic proxy-aware `http_client`, WAL 读写分离与 FTS5 trigram 全文检索, Qiaomu RSS API with opt-in WeChat catalog & unified 5-modality subscription management, X/微博/Bluesky/即刻/知乎/Hacker News 双轨云端+本机引擎/RSSHub 可扩展社交连接器与统一三栏/卡片精读工作台 + Readwise X 高被引榜 + 原生 WebKit 一键登录 + X Cookie 中文搜人与书签原生直连同步 + 防盗链图片与 Range 视频代理, 跨模态学习统计与 AI 学习画像, Discovery catalog, bundled subcast-core media/ASR/shadowing/AI bridge + optional on-demand Cohere Nano on Apple Silicon + macOS offscreen WKWebView A4 PDF export, Markdown 文件夹订阅与可选写回、搜索、压缩 SQLite 词典 `assets/dict/en.sqlite.gz`、选文/漫步/段落批量双语翻译、卡片与海报渲染 + 微信读书逐书同步与本地书关联 + WebDAV 书籍双向云同步与按需下载 + Offline Web Archiver + Cross-Modal Hybrid Search/Ambient Connections + embedded sip-mcp Server, Ebook SQLite/Loopback HTTP Server/AI/Lookup/AnkiConnect/HackerBooks/Gutenberg/Qiaomu-Ebook/Calibre/Kindle/TTS)
 src/ - Native TSX UI application (4 subdirectories: api/, store/, components/, utils/) with 5 four-character light/dark themes, adaptive media gallery, bookstore-style Discover, Spotlight Cmd+K search, 3-wave startup, delta AI streaming, Magpie/keyless AI readiness, multi-engine free translation selector, Walk/Article bilingualOrder (`orig-first` / `zh-first`), live bilingual subtitle color/scene stage & balanced CJK word-timed overlays, cloud+local shadowing coaching bar, native A4 PDF export, 5-tap Labs unlock, on-demand font caching, Windows native titleBar & OTA guard, and configurable sidebar visibility toggles
-scripts/ - prepare.sh 核验内嵌 subcast-core 与压缩词典并补齐示例书目。pack-hackerbooks.py 从站点数据生成精简离线书目。pack-dict.py 编译只读词典索引。Local launch helper (`dev.sh`) and GitHub Releases dual-track OTA/diff-patch release script (`release.sh`)
+scripts/ - apply-brand.py 把 brand/brand.json 写入 nsh.json、src/brand.ts 与 ext/sip-native/src/brand.rs（--check 只校验）。make-placeholder-icon.py 生成中性占位图标。pin-nsh-core.sh 把 NSH 生成工程里被 nshm 解析到 0.10.x 的 nsh-core 钉回 0.9.0。prepare.sh 核验内嵌 subcast-core 与压缩词典并补齐示例书目。pack-hackerbooks.py 从站点数据生成精简离线书目。pack-dict.py 编译只读词典索引。Local launch helper (`dev.sh`) and GitHub Releases dual-track OTA/diff-patch release script (`release.sh`)
 </directory>
 
 <config>
@@ -25,8 +26,8 @@ CONTRIBUTING.md - 复现开发环境和离线引擎构建。
 SECURITY.md - 私密反馈、令牌、存储与社区上传边界。
 CODE_OF_CONDUCT.md - 社区参与和反馈约定。
 DESIGN.md - 空状态插画、书架布局、随机漫步、排版与动效约定。
-nsh.json - NSH app identity (Sip · 细品 / ai.qiaomu.sip), desktop window config, GitHub Releases dual-track OTA updater config (`joeseesun/sip`), and nshm dependencies
-tsconfig.json - TypeScript config extending .nsh/tsconfig.json
+nsh.json - NSH app identity (name/id/icon/window.title 由 scripts/apply-brand.py 从 brand/brand.json 写入，占位 ReaderNext / app.readernext.desktop), desktop window config, and nshm dependencies。本分支删除了上游 updater 通道（避免被上游 Sip 安装包覆盖），在线更新关闭。
+tsconfig.json - TypeScript config extending .nsh/tsconfig.json，排除 target/ 等构建目录（CMake 会在其中生成 .ts）
 App.tsx - Application entry mounting the main desktop Window and SipShell
 App.test.tsx - 验证全部音视频、启动直达阅读、字标、手动指南和弹层操作。Headless NSH UI verification tests
 </config>

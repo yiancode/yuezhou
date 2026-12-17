@@ -203,6 +203,7 @@ import { SipButton } from "./SipButton";
 import { SipTooltip } from "./SipTooltip";
 import { Splitter } from "./Splitter";
 import { isFromWalk, WalkReturn } from "./WalkView";
+import { BRAND_NAME } from "../brand";
 
 const articleContextMenu = () => [
   { id: "openLink", label: "打开链接" },
@@ -2122,7 +2123,7 @@ export function ArticleReader() {
                         小宇宙播客单集
                       </Text>
                       <Text class="line-clamp-1 text-[12px] text-muted-foreground">
-                        点击可在 Sip 音视频工作台直接播放、转写字幕与精读
+                        点击可在 {BRAND_NAME} 音视频工作台直接播放、转写字幕与精读
                       </Text>
                     </View>
                     <View

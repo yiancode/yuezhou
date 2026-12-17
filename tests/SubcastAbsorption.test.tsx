@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { expect, open, test } from "nsh/test";
+import { BRAND_NAME } from "../src/brand";
 import type { EpisodeDetail, RssArticle } from "../src/types";
 import { buildArticlePdfHtml, buildChatPdfHtml, buildEpisodePdfHtml, buildTranscriptPdfHtml } from "../src/utils/exportPdfHtml";
 import { compareShadowWords, computeSessionDisplay, computeShadowWaitMs, passesShadow, shadowWordStats } from "../src/utils/shadowing";
@@ -117,7 +118,7 @@ test("exportPdfHtml: 生成无脚本、无左竖线且含 Sip 排版样式的 A4
   } as unknown as EpisodeDetail;
 
   const deepHtml = buildEpisodePdfHtml(detail, "deep", "# 标题\n\n> 一句金句\n\n正文段落 [00:12]");
-  expect(deepHtml).toContain("Sip · 细品");
+  expect(deepHtml).toContain(BRAND_NAME);
   expect(deepHtml).toContain("LXGW WenKai");
   expect(deepHtml).toContain("<blockquote");
   expect(deepHtml).not.toContain("border-left");

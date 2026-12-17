@@ -18,7 +18,7 @@ const ENGINE_JS_GZ: &[u8] = include_bytes!("../assets/book-engine/book-engine.js
 const ENGINE_CSS: &[u8] = include_bytes!("../assets/book-engine/book-engine.css");
 const JOKA_JS_GZ: &[u8] = include_bytes!("../assets/sip-joka.js.gz");
 const INFOGRAPHIC_JS_GZ: &[u8] = include_bytes!("../assets/infographic.min.js.gz");
-pub(crate) const SIP_LOGO_PNG: &[u8] = include_bytes!("../../../assets/sip-logo.png");
+pub(crate) const SIP_LOGO_PNG: &[u8] = crate::brand::LOGO_PNG;
 
 const MAC_SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15";
 
@@ -330,6 +330,7 @@ fn build_youtube_embed_html(video_id: &str, start_sec: u64, autoplay: bool, rate
     }
     let clamped_rate = if rate.is_finite() { rate.clamp(0.5, 2.0) } else { 1.0 };
     let auto_str = if autoplay { "1" } else { "0" };
+    let brand_origin_host = crate::brand::BUNDLE_ID;
     Some(format!(
         r#"<!doctype html>
 <html lang="zh-CN">
@@ -416,7 +417,7 @@ fn build_youtube_embed_html(video_id: &str, start_sec: u64, autoplay: bool, rate
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
     iframe.allowFullscreen = true;
-    var origin = (location.origin && location.origin !== "null") ? location.origin : "https://ai.qiaomu.sip";
+    var origin = (location.origin && location.origin !== "null") ? location.origin : "https://{brand_origin_host}";
     var params = new URLSearchParams({{
       enablejsapi: "1",
       playsinline: "1",

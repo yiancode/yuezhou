@@ -36,7 +36,7 @@ fn sanitize_pdf_filename(raw: &str) -> String {
     let clipped: String = collapsed.chars().take(80).collect();
     let base = clipped.trim_matches(|c: char| c == '.' || c == ' ');
     if base.is_empty() {
-        "Sip-Export".to_string()
+        format!("{}-Export", crate::brand::APP_NAME)
     } else {
         base.to_string()
     }
@@ -88,7 +88,7 @@ async fn render_html_to_path(title: String, html: String, dest_path: PathBuf) ->
         chrono::Utc::now().timestamp_nanos_opt().unwrap_or(1)
     ));
     let html_c = CString::new(html).map_err(|_| anyhow!("HTML 包含非法空字符"))?;
-    let title_c = CString::new(title).unwrap_or_else(|_| CString::new("Sip 导出").unwrap());
+    let title_c = CString::new(title).unwrap_or_else(|_| CString::new(format!("{} 导出", crate::brand::APP_NAME_ZH)).unwrap_or_default());
     let temp_c = CString::new(temp_path.to_string_lossy().as_ref())
         .map_err(|_| anyhow!("临时路径包含非法字符"))?;
 
@@ -122,8 +122,8 @@ pub async fn export_pdf_to_downloads(payload: &Value) -> Result<Value> {
         .as_str()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("Sip 导出")
-        .to_string();
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{} 导出", crate::brand::APP_NAME_ZH));
     let html = payload["html"]
         .as_str()
         .filter(|s| !s.trim().is_empty())
@@ -147,8 +147,9 @@ mod tests {
     #[test]
     fn sanitizes_pdf_filenames_safely() {
         assert_eq!(sanitize_pdf_filename("  AI / 播客: 精读? "), "AI 播客 精读");
-        assert_eq!(sanitize_pdf_filename("..."), "Sip-Export");
-        assert_eq!(sanitize_pdf_filename(""), "Sip-Export");
+        let fallback = format!("{}-Export", crate::brand::APP_NAME);
+        assert_eq!(sanitize_pdf_filename("..."), fallback);
+        assert_eq!(sanitize_pdf_filename(""), fallback);
     }
 
     #[test]

@@ -15,6 +15,7 @@ import { Check, Ico, RefreshCw } from "./Icons";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
 import { SipPixelFriend } from "./SipPixelFriend";
+import { BRAND_NAME } from "../brand";
 
 const label="text-[13px] font-semibold text-foreground";
 const hint="text-[12px] text-muted-foreground";
@@ -117,7 +118,7 @@ export function TranscriptionProgress(p:{task:()=>TaskStatus}){
 const TRANSCRIBE_TIPS: readonly { text: string; by: string }[] = [
   { text: "等待时可直接点左侧播放按钮先听起来，转写会在后台安静完成。", by: "边听边等" },
   { text: "可以随时切去逛「随机漫步」或读其他文章，转写不会中断。", by: "后台运行" },
-  { text: "听一档好播客，像在深夜和智者并肩散步。", by: "细品" },
+  { text: "听一档好播客，像在深夜和智者并肩散步。", by: BRAND_NAME },
   { text: "转写完成后自动写入本机缓存，下次打开即刻秒看。", by: "本地缓存" },
   { text: "把百本好书读透，胜过草草翻千本。", by: "纳瓦尔" },
   { text: "信息越便宜，判断越稀缺。", by: "查理·芒格" },

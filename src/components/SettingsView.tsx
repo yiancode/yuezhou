@@ -46,6 +46,7 @@ import { SettingsReadingSection } from "./SettingsReadingPanel";
 import { SettingsSocialPanel } from "./SettingsSocialPanel";
 import { SettingsVoicePanel } from "./SettingsVoicePanel";
 import { SipTooltip } from "./SipTooltip";
+import { BRAND_NAME } from "../brand";
 
 interface NavItem {
   id: SettingsPrimarySectionId;
@@ -110,7 +111,7 @@ const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
   {
     section: "reading",
     title: "金句海报与卡片导出",
-    desc: "海报默认比例、Sip 标志、自动保存、海报与知识卡片导出目录",
+    desc: `海报默认比例、${BRAND_NAME} 标志、自动保存、海报与知识卡片导出目录`,
     keywords: "poster card export ratio 海报 卡片 导出 目录 比例 logo",
   },
   {
@@ -266,9 +267,9 @@ const SETTINGS_SEARCH_INDEX: SearchEntry[] = [
   },
   {
     section: "about",
-    title: "关于 Sip 与增量更新",
-    desc: "检查增量更新、更新日志、使用指南、公众号与赞赏支持",
-    keywords: "about update changelog onboarding guide qr 关于 更新 版本 日志 指南 公众号 赞赏",
+    title: `关于 ${BRAND_NAME}`,
+    desc: "版本、更新日志、使用指南、开源许可与上游署名",
+    keywords: "about changelog onboarding guide license upstream 关于 版本 日志 指南 许可 开源",
   },
 ];
 

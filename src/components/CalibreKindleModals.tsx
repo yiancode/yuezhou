@@ -29,6 +29,7 @@ import {
 } from "./Icons";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 export function CalibreImportModal() {
   const libPath = signal("");
@@ -146,7 +147,7 @@ export function CalibreImportModal() {
           <Scroll class="flex-1" contentStyle={{ padding: 14, gap: 8 }}>
             <If when={results().length === 0 && !searching()}>
               <Text class="p-6 text-center text-[12.5px] text-muted-foreground">
-                未找到匹配的 Calibre 书目。请确认路径包含 metadata.db，仅选中的图书会被拷贝入 Sip 书架。
+                未找到匹配的 Calibre 书目。请确认路径包含 metadata.db，仅选中的图书会被拷贝入 {BRAND_NAME} 书架。
               </Text>
             </If>
             <Each of={results()}>

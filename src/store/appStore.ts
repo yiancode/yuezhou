@@ -239,8 +239,12 @@ export const availableUpdate = signal<{
   notes?: string | null;
 } | null>(null);
 
+// Online updates are off in this fork: nsh.json has no "updater" channel of its own yet, and the
+// upstream channel must never replace this app. Re-enable once a signed channel is configured.
+const ONLINE_UPDATES_ENABLED = false;
+
 export async function checkQuietUpdateOnStartup() {
-  if (platform() === "windows") return;
+  if (!ONLINE_UPDATES_ENABLED || platform() === "windows") return;
   try {
     const pkg = await checkForPackage({ locale: "zh-CN" }).catch(() => null);
     if (pkg) {

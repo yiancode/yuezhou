@@ -14,6 +14,7 @@ import { jokaThemes } from "./JokaThemes";
 import { ArtFonts, ArtRatio, ArtToggle } from "./ArtControls";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 const shelves = [
   {name:"精选",ids:["dappled-washi","forest","duo","silk-gallery","keynote-spotlight","verse","washi","halo","klein","magazine-editorial","midnight-slip","caramel"]},
@@ -176,7 +177,7 @@ export function PosterModal(props: PosterOptions) {
             <Text class={caption}>比例</Text>
             <ArtRatio value={ratio} change={v=>{ratio.set(v);refresh();}}/>
           </View>
-          <ArtToggle label="显示 Sip 标志" id="poster-logo" value={logo} change={v=>{logo.set(v);refresh();}}/>
+          <ArtToggle label={`显示 ${BRAND_NAME} 标志`} id="poster-logo" value={logo} change={v=>{logo.set(v);refresh();}}/>
         </Scroll>
     </SipDialog></>;
 }

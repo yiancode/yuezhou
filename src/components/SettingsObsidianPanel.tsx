@@ -14,6 +14,7 @@ import type { ObsidianSource, SuggestedFolder } from "../types";
 import { FolderOpen, FolderPlus, Plus } from "./Icons";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 type Choice = SuggestedFolder & { parent: string };
 const visible = signal(false);
@@ -136,10 +137,10 @@ export function LocalFolderDialog() {
         }
       >
         <If when={removing()}>
-          <Text class={hint}>文章将从 Sip 移除。已保存的划线和电脑上的文件会保留。</Text>
+          <Text class={hint}>文章将从 {BRAND_NAME} 移除。已保存的划线和电脑上的文件会保留。</Text>
         </If>
         <If when={!path()}>
-          <Text class={hint}>选择保存 Markdown 文章或笔记的文件夹，例如乔木剪藏的保存位置。支持添加多个仓库或子目录，Sip 会自动读取其中的文章和划线。</Text>
+          <Text class={hint}>选择保存 Markdown 文章或笔记的文件夹，例如乔木剪藏的保存位置。支持添加多个仓库或子目录，{BRAND_NAME} 会自动读取其中的文章和划线。</Text>
           <If when={obsidianSources().length > 0}>
             <View class="rounded-lg bg-muted/60 px-3 py-1.5">
               <Text class="text-[11.5px] text-muted-foreground">
@@ -171,7 +172,7 @@ export function LocalFolderDialog() {
         </If>
         <If when={!!path() && !removing()}>
           <View class="gap-1.5">
-            <Text class={hint}>在 Sip 中显示为</Text>
+            <Text class={hint}>在 {BRAND_NAME} 中显示为</Text>
             <Input testID="folder-name" value={name()} placeholder="文件夹名称" onChange={e=>name.set(e.value)}
               class="rounded-lg px-3 py-2 border border-border text-[13px] text-foreground"/>
             <View class="flex-row items-center gap-2 pt-0.5">
@@ -182,7 +183,7 @@ export function LocalFolderDialog() {
             </View>
           </View>
           <If when={!editing()}>
-            <Text class={hint}>包含子文件夹。Sip 只读取文件，划线和笔记保存在 Sip 中。</Text>
+            <Text class={hint}>包含子文件夹。{BRAND_NAME} 只读取文件，划线和笔记保存在 {BRAND_NAME} 中。</Text>
           </If>
           <If when={editing()}>
             <View class={row}>

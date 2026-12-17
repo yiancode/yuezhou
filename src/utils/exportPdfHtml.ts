@@ -6,6 +6,7 @@
  */
 import type { ChatTurn, EpisodeDetail, RssArticle } from "../types";
 import { timedLines, type Display } from "../store/study";
+import { BRAND_NAME } from "../brand";
 
 export type PdfFont = "kai" | "serif" | "sans";
 
@@ -251,8 +252,8 @@ export function buildPdfHtml(opts: {
     ? `<div class="pdf-meta">${cleanMeta.map((m) => `<span>${escapeHtml(m)}</span>`).join("")}</div>`
     : "";
   const footSource = sourceUrl
-    ? `<div class="pdf-foot"><span>Sip · 细品</span><span class="pdf-foot-url">${escapeHtml(sourceUrl)}</span></div>`
-    : `<div class="pdf-foot"><span>Sip · 细品</span></div>`;
+    ? `<div class="pdf-foot"><span>${BRAND_NAME}</span><span class="pdf-foot-url">${escapeHtml(sourceUrl)}</span></div>`
+    : `<div class="pdf-foot"><span>${BRAND_NAME}</span></div>`;
 
   return `<!doctype html>
 <html>

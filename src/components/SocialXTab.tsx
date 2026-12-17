@@ -37,6 +37,7 @@ import { PlatformIcon } from "./PlatformIcon";
 import { SettingsSwitchRow } from "./SettingsPrimitives";
 import { SipButton } from "./SipButton";
 import { SocialPlatformSubsCard } from "./SocialPlatformSubsCard";
+import { BRAND_NAME } from "../brand";
 
 const TWITTERAPI_URL = "https://twitterapi.io/?ref=c4uusqqn";
 const field =
@@ -200,7 +201,7 @@ export function SocialXTab(props: {
     try {
       const res = await sipApi.startXOauth(cid);
       openUrl(res.authUrl);
-      apiFeedback.set("已在浏览器打开授权页，完成后会自动回到 Sip…");
+      apiFeedback.set(`已在浏览器打开授权页，完成后会自动回到 ${BRAND_NAME}…`);
       oauthPolling.set(true);
       if (oauthPollTimer) clearInterval(oauthPollTimer);
       oauthPollTimer = setInterval(() => {
@@ -453,7 +454,7 @@ export function SocialXTab(props: {
               </Text>
             </View>
             <Text class="text-[12px] text-muted-foreground">
-              把在 X 收藏的内容自动整理进 Sip，支持全文搜索、离线保存外链与双向取消收藏。
+              把在 X 收藏的内容自动整理进 {BRAND_NAME}，支持全文搜索、离线保存外链与双向取消收藏。
             </Text>
           </View>
           <SipButton
@@ -474,8 +475,8 @@ export function SocialXTab(props: {
           />
           <SettingsSwitchRow
             borderedTop
-            title="在 Sip 删除时同步取消 X 收藏"
-            desc="关闭后，在 Sip 删除只会从本机移除，不会改动你在 X 上的收藏"
+            title={`在 ${BRAND_NAME} 删除时同步取消 X 收藏`}
+            desc={`关闭后，在 ${BRAND_NAME} 删除只会从本机移除，不会改动你在 X 上的收藏`}
             checked={() => xStatus()?.settings.allowRemoteUnbookmark !== false}
             onToggle={() => void toggleBookmarkSetting("allowRemoteUnbookmark")}
           />
@@ -591,7 +592,7 @@ export function SocialXTab(props: {
           <View class="pt-1 gap-2">
             <View class="flex-row items-center justify-between">
               <Text class="text-[11.5px] text-muted-foreground">
-                已从 Sip 移除的书签（{xStatus()?.tombstoneCount ?? 0} 条不会重复同步）
+                已从 {BRAND_NAME} 移除的书签（{xStatus()?.tombstoneCount ?? 0} 条不会重复同步）
               </Text>
               <SipButton
                 label={tombstonesOpen() ? "收起" : "查看与恢复"}
@@ -785,7 +786,7 @@ export function SocialXTab(props: {
                     <SettingsSwitchRow
                       borderedTop
                       title="每 30 分钟后台自动同步书签"
-                      desc="Sip 打开时自动检查新收藏，只拉取新增条目以节省 API 用量"
+                      desc={`${BRAND_NAME} 打开时自动检查新收藏，只拉取新增条目以节省 API 用量`}
                       checked={() => Boolean(xStatus()?.settings.apiAutoSync)}
                       onToggle={() => void toggleBookmarkSetting("apiAutoSync")}
                     />

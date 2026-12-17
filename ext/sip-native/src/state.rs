@@ -17,7 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use subcast_core::ctx::{CoreCtx, ProgressEvent, ProgressSink};
 
-pub const SIP_APP_ID: &str = "ai.qiaomu.sip";
+/// Data directory name and app identity come from brand/brand.json (see scripts/apply-brand.py).
+pub const SIP_APP_ID: &str = crate::brand::BUNDLE_ID;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

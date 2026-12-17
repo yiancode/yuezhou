@@ -524,7 +524,7 @@ export function HnReaderPane(props: HnReaderPaneProps) {
                       {discussionError()
                         ? `拉取讨论失败：${discussionError()}`
                         : totalComments() > 0
-                          ? `已获取 ${totalComments()} 条评论，你可以用 Sip 本机 AI 立即整理一份结构化中文讨论速读。`
+                          ? `已获取 ${totalComments()} 条评论，你可以用已配置的 AI 立即整理一份结构化中文讨论速读。`
                           : "该帖子暂时还没有可用评论，可以打开评论区刷新或前往 HN 原讨论。"}
                     </Text>
                     <View class="flex-row items-center flex-wrap gap-2 pt-1">
@@ -533,7 +533,7 @@ export function HnReaderPane(props: HnReaderPaneProps) {
                           size="sm"
                           variant="primary"
                           icon={Feather}
-                          label="用 Sip AI 生成中文讨论速读"
+                          label="用 AI 生成中文讨论速读"
                           loadingLabel="AI 整理中…"
                           loading={() => summaryGenerating()}
                           onPress={() => void handleGenerateSummary(false)}
@@ -677,7 +677,7 @@ export function HnReaderPane(props: HnReaderPaneProps) {
                           size="xs"
                           variant="secondary"
                           icon={Feather}
-                          label="用 Sip AI 重新总结"
+                          label="用 AI 重新总结"
                           loadingLabel="总结中…"
                           loading={() => summaryGenerating()}
                           onPress={() => void handleGenerateSummary(true)}

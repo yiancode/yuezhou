@@ -40,6 +40,7 @@ import { SelectionSettings } from "./SelectionTools";
 import { SipButton } from "./SipButton";
 import { ENGLISH_LEVEL_OPTIONS } from "../utils/difficultWords";
 import { SubtitleStyleEditor } from "./SubtitleStyleEditor";
+import { BRAND_NAME } from "../brand";
 
 export function SettingsReadingSection() {
   const s = sipSettings;
@@ -776,7 +777,7 @@ export function SettingsReadingSection() {
                 <Input
                   testID="settings-card-brand-input"
                   value={cardBrandText()}
-                  placeholder="输入自定义底部品牌名（如 @向阳乔木 或 细品 · Sip）"
+                  placeholder={`输入自定义底部品牌名（如 @你的名字 或 ${BRAND_NAME}）`}
                   onChange={(e) => cardBrandText.set(e.value)}
                   class="text-[12px] text-foreground"
                 />
@@ -795,7 +796,7 @@ export function SettingsReadingSection() {
 
         <ArtToggle
           id="settings-logo"
-          label="默认显示 Sip 标志"
+          label={`默认显示 ${BRAND_NAME} 标志`}
           value={logo}
           change={(v) => {
             logo.set(v);

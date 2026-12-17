@@ -2656,7 +2656,7 @@ pub(crate) async fn clip_x_single_post(state: &SipState, raw_url: &str) -> Resul
     if let Ok(resp) = state
         .http()
         .get(&fx_url)
-        .header("User-Agent", "Sip/1.0")
+        .header("User-Agent", format!("{}/1.0", crate::brand::APP_NAME))
         .timeout(Duration::from_secs(10))
         .send()
         .await

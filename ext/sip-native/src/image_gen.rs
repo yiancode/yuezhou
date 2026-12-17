@@ -636,7 +636,7 @@ async fn generate_codex_builtin(
             &json!({
                 "id": 1,
                 "method": "initialize",
-                "params": { "clientInfo": { "name": "sip", "title": "Sip", "version": "0.1.0" } }
+                "params": { "clientInfo": { "name": crate::brand::SLUG, "title": crate::brand::APP_NAME, "version": "0.1.0" } }
             }),
         )
         .await?;

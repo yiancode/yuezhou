@@ -1,13 +1,14 @@
 /**
- * [INPUT]: depends on no external modules; pure YouTube embed URL/HTML builders, embed preference heuristic, message parser, and native failover helpers
+ * [INPUT]: depends on BRAND (src/brand.ts) for the fallback embed origin; pure YouTube embed URL/HTML builders, embed preference heuristic, message parser, and native failover helpers
  * [OUTPUT]: exports YoutubeStreamMode, YOUTUBE_EMBED_FALLBACK_ORIGIN, isValidYoutubeId, toLocalhostUrl, shouldPreferEmbed, isYoutubeBotCheckError, nextNativeStreamMode, buildYoutubeEmbedUrl, buildYoutubeEmbedHtml, parseYoutubeEmbedMessage, buildYoutubeCmdScript, youtubeErrorMessage
  * [POS]: Shared YouTube playback helper for MediaWorkspace (localhost /yt-embed chrome-free shield + bidirectional YT.Player bridge + native stream cascade)
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { BRAND } from "../brand";
 
 export type YoutubeStreamMode = "native-hls" | "proxy-hls" | "mp4";
 
-export const YOUTUBE_EMBED_FALLBACK_ORIGIN = "https://ai.qiaomu.sip";
+export const YOUTUBE_EMBED_FALLBACK_ORIGIN = `https://${BRAND.bundleId}`;
 
 export function isValidYoutubeId(id?: string | null): boolean {
   return Boolean(id && /^[A-Za-z0-9_-]{11}$/.test(id));

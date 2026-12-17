@@ -70,7 +70,7 @@ pub fn start_mcp_server(state: Arc<SipState>) {
         // Write 0600 discovery file so local CLI scripts can also discover active endpoint
         let cfg_path = state.data_dir.join("mcp-server.json");
         let cfg = json!({
-            "name": "sip",
+            "name": crate::brand::SLUG,
             "transport": "streamable-http",
             "url": endpoint_url,
             "authorization": format!("Bearer {token}"),
@@ -91,7 +91,7 @@ pub fn mcp_tools_schema() -> Value {
     json!([
         {
             "name": "sip_search_knowledge",
-            "description": "Hybrid cross-modal search across all Sip knowledge: highlights (RSS, WeRead, Obsidian, Podcasts, Books), articles, Obsidian notes, and ebooks.",
+            "description": format!("Hybrid cross-modal search across all {} knowledge: highlights (RSS, WeRead, Obsidian, Podcasts, Books), articles, Obsidian notes, and ebooks.", crate::brand::APP_NAME),
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -132,14 +132,14 @@ pub fn mcp_tools_schema() -> Value {
                 "type": "object",
                 "properties": {
                     "text": { "type": "string", "description": "Topic, draft excerpt, or question" },
-                    "article_id": { "type": "string", "description": "Optional Sip article ID" },
+                    "article_id": { "type": "string", "description": format!("Optional {} article ID", crate::brand::APP_NAME) },
                     "limit": { "type": "integer", "default": 8 }
                 }
             }
         },
         {
             "name": "sip_add_highlight",
-            "description": "Save a new quote, insight, or note directly into Sip's unified knowledge studio.",
+            "description": format!("Save a new quote, insight, or note directly into {}'s unified knowledge studio.", crate::brand::APP_NAME),
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -167,7 +167,7 @@ pub fn handle_mcp_jsonrpc(state: &SipState, req: &Value) -> Value {
             "result": {
                 "protocolVersion": "2025-03-26",
                 "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": "sip-mcp", "version": "0.1.0" }
+                "serverInfo": { "name": format!("{}-mcp", crate::brand::SLUG), "version": "0.1.0" }
             }
         }),
         "notifications/initialized" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
@@ -425,7 +425,7 @@ async fn handle_mcp_conn(mut stream: TcpStream, state: Arc<SipState>, expected_t
             &mut stream,
             "200 OK",
             cors_origin,
-            &json!({ "ok": true, "server": "sip-mcp" }),
+            &json!({ "ok": true, "server": format!("{}-mcp", crate::brand::SLUG) }),
         )
         .await?;
         return Ok(());
@@ -461,7 +461,7 @@ async fn handle_mcp_conn(mut stream: TcpStream, state: Arc<SipState>, expected_t
         let reply = match crate::x_bookmarks::get_extension_sync_state(&state, None) {
             Ok(st) => json!({
                 "ok": true,
-                "app": "Sip",
+                "app": crate::brand::APP_NAME,
                 "protocolVersion": 1,
                 "total": st["total"],
                 "pendingUnbookmarksCount": st["pendingUnbookmarks"].as_array().map(|a| a.len()).unwrap_or(0),

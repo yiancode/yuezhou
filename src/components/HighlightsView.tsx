@@ -52,6 +52,7 @@ import {
 import { Popup, popupAnchor } from "./Popup";
 import { SipEmptyState } from "./SipEmptyState";
 import { SipTooltip } from "./SipTooltip";
+import { BRAND_NAME } from "../brand";
 
 const PAGE_SIZE = 40;
 
@@ -145,7 +146,7 @@ export function HighlightsView(props: { embedded?: boolean } = {}) {
         sourceKind: "article",
         sourceId: "",
         sourceTitle: newSource().trim() || "随手摘录",
-        sourceAuthor: "Sip · 细品",
+        sourceAuthor: BRAND_NAME,
         sourceUrl: "",
         quoteOrig: newQuote().trim(),
         quoteZh: newZh().trim(),
@@ -546,7 +547,7 @@ export function HighlightsView(props: { embedded?: boolean } = {}) {
                             openPosterForQuote({
                               quoteOrig: h().quoteOrig,
                               quoteZh: h().quoteZh,
-                              showTitle: h().sourceAuthor || "Sip · 细品",
+                              showTitle: h().sourceAuthor || BRAND_NAME,
                               episodeTitle: h().sourceTitle,
                               timeLabel: h().timeLabel,
                               shareUrl: h().sourceUrl,

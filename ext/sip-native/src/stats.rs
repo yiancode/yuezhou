@@ -955,7 +955,7 @@ pub fn get_stats_overview(state: &SipState, range: &str) -> Result<Value> {
         facts.push(json!({
             "big": format!("{streak_best} 天"),
             "tag": "最长连击",
-            "line": format!("你最长连续 {streak_best} 天都在细品里保持了每日输入或复盘。"),
+            "line": format!("你最长连续 {streak_best} 天都在{}里保持了每日输入或复盘。", crate::brand::APP_NAME_ZH),
         }));
     }
     facts.truncate(4);
@@ -1168,14 +1168,17 @@ pub async fn generate_portrait(
         top_str
     );
 
-    let system = "你是一位细腻、克制又严谨的私人书房编辑。根据用户在 Sip（细品）里的跨模态学习数据（播客/视频、电子书、文章、社交动态、金句、生词）写一段中文学习画像。只依据给出的数据，绝不编造未出现的书名、节目或事实。格式严格为：第一行是一个 4–8 字的称号（加粗）；第二行是 3 个兴趣/习惯标签，用「·」分隔；第三段是一段 90–150 字的温润画像，有文学感但每句都能在数据里找到依据；最后一行以「下一步：」开头，给出一个结合他现有输入结构的可执行建议。不要使用任何 Markdown # 标题符号。";
+    let system = format!(
+        "你是一位细腻、克制又严谨的私人书房编辑。根据用户在 {}里的跨模态学习数据（播客/视频、电子书、文章、社交动态、金句、生词）写一段中文学习画像。只依据给出的数据，绝不编造未出现的书名、节目或事实。格式严格为：第一行是一个 4–8 字的称号（加粗）；第二行是 3 个兴趣/习惯标签，用「·」分隔；第三段是一段 90–150 字的温润画像，有文学感但每句都能在数据里找到依据；最后一行以「下一步：」开头，给出一个结合他现有输入结构的可执行建议。不要使用任何 Markdown # 标题符号。",
+        crate::brand::APP_NAME_ZH
+    );
     let sink = state.stream_sink(stream_key);
     let req_id = format!("stats-portrait:{}", chrono::Utc::now().timestamp_millis());
     let res = ops::llm_chat(
         &state.subcast,
         &req_id,
         &resolved.provider,
-        system,
+        &system,
         &[llm::Message {
             role: "user".to_string(),
             content: brief,

@@ -182,7 +182,7 @@ pub fn delete_highlight(state: &SipState, id: &str) -> Result<Value> {
 
 pub fn export_highlights_markdown(state: &SipState) -> Result<Value> {
     let items = state.rss_db.lock().list_highlights(None, None)?;
-    let mut md = String::from("# Sip · 细品金句笔记库\n\n");
+    let mut md = format!("# {} 金句笔记库\n\n", crate::brand::APP_NAME_ZH);
     for h in items {
         md.push_str(&format!("## {}\n", h.source_title));
         if !h.source_author.is_empty() {
@@ -506,8 +506,8 @@ pub fn delete_vocab_word(state: &SipState, id: &str) -> Result<Value> {
 
 pub async fn export_vocab_anki(state: &SipState) -> Result<Value> {
     let dir = dirs::download_dir().unwrap_or_else(|| state.data_dir.clone());
-    let path = dir.join("Sip-Vocab.apkg");
-    let count = vocab::export_anki_from_book(&state.subcast, &path, "Sip · 细品生词本", "SipVocab", false).await?;
+    let path = dir.join(format!("{}-Vocab.apkg", crate::brand::SLUG));
+    let count = vocab::export_anki_from_book(&state.subcast, &path, &crate::book_ai::anki_default_deck(), "SipVocab", false).await?;
     Ok(json!({
         "count": count,
         "path": path.to_string_lossy(),

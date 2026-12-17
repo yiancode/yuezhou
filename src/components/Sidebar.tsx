@@ -70,6 +70,7 @@ import { KubaiIcon } from "./KubaiIcon";
 import { SidebarSubscriptions } from "./SidebarSubscriptions";
 import { SipBrewLogo } from "./SipArt";
 import { SipTooltip } from "./SipTooltip";
+import { BRAND } from "../brand";
 
 export function Sidebar() {
   const personalTreeOpen = signal(false);
@@ -376,17 +377,17 @@ export function Sidebar() {
         {/* Traffic-Light Safe Drag Strip aligned to titleBar.height (36px) */}
         <View desktop={{ windowDrag: true }} style={{ height: SIP_LAYOUT.TITLEBAR_SAFE_H }} />
 
-        {/* Serene Brand Header: Logo + Sip on left, only 2 quiet icons (Search / Collapse) on right */}
+        {/* Serene Brand Header: Logo + brand name (src/brand.ts) on left, only 2 quiet icons (Search / Collapse) on right */}
         <View class="px-3.5 pb-2.5">
           <View class="flex-row items-center justify-between" style={{ height: 30 }}>
             <View class="flex-row items-center gap-2">
               <SipBrewLogo size={22} />
               <If when={/^en(?:[-_]|$)/i.test(locale())} else={
                 <Text testID="brand-zh" style={{fontFamily:resolveFontFamily("Zhuque Fangsong"),fontSize:18.5,fontWeight:"600",position:"relative",top:-1.5}}
-                  class="text-foreground">细品</Text>
+                  class="text-foreground">{BRAND.nameZh}</Text>
               }>
                 <Text testID="brand-en" style={{fontFamily:'"Arial Rounded MT Bold", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif',fontSize:19,fontWeight:"700"}}
-                  class="text-foreground">Sip</Text>
+                  class="text-foreground">{BRAND.name}</Text>
               </If>
             </View>
             <View class="flex-row items-center gap-0.5">

@@ -21,6 +21,7 @@ import { SIP_ACCENT } from "../utils/tokens";
 import { ArtToggle } from "./ArtControls";
 import { Check, Cloud, ExternalLink, FolderOpen, Ico, RefreshCw } from "./Icons";
 import { SipButton } from "./SipButton";
+import { BRAND_NAME } from "../brand";
 
 const NUTSTORE_DAV_URL = "https://dav.jianguoyun.com/dav/";
 const NUTSTORE_SAFETY_URL = "https://www.jianguoyun.com/#/safety";
@@ -45,7 +46,7 @@ const PRESETS: readonly {
     userPlaceholder: "name@example.com",
     passLabel: "应用密码",
     passPlaceholder: "粘贴坚果云生成的应用密码",
-    hint: "点上方按钮直达坚果云安全页，在「第三方应用管理」新建名为 Sip 的应用密码，复制回来粘贴即可。",
+    hint: `点上方按钮直达坚果云安全页，在「第三方应用管理」新建名为 ${BRAND_NAME} 的应用密码，复制回来粘贴即可。`,
   },
   {
     id: "nextcloud",
@@ -78,7 +79,7 @@ const PRESETS: readonly {
     userPlaceholder: "Alist 用户名",
     passLabel: "密码",
     passPlaceholder: "Alist 密码",
-    hint: "可直接指向网盘里已有的电子书文件夹，Sip 会自动识别并按需下载阅读。",
+    hint: `可直接指向网盘里已有的电子书文件夹，${BRAND_NAME} 会自动识别并按需下载阅读。`,
   },
   {
     id: "custom",
@@ -767,7 +768,7 @@ export function WebDavSettings(props: { inDialog?: boolean }) {
                 </View>
 
                 <Text class="text-[11px] text-muted-foreground">
-                  同步文件夹可直接填网盘里已有的电子书目录，Sip 会自动发现里面的新书。
+                  同步文件夹可直接填网盘里已有的电子书目录，{BRAND_NAME} 会自动发现里面的新书。
                 </Text>
               </View>
             </View>

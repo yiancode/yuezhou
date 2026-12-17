@@ -188,7 +188,7 @@ pub fn start_x_oauth_pkce(state: Arc<SipState>, client_id: &str) -> Result<Value
 
         let reply_html = |ok: bool, msg: &str| -> String {
             let color = if ok { "#16A34A" } else { "#DC2626" };
-            let title = if ok { "Sip 已连接 X 书签" } else { "X 授权未完成" };
+            let title = if ok { format!("{} 已连接 X 书签", crate::brand::APP_NAME_ZH) } else { "X 授权未完成".to_string() };
             let body = format!(
                 "<!doctype html><html><head><meta charset='utf-8'><title>{title}</title></head><body style='font-family:-apple-system,sans-serif;max-width:460px;margin:80px auto;padding:24px;color:#181715;'><h2 style='color:{color};'>{title}</h2><p style='line-height:1.6;color:#555;'>{msg}</p><p style='font-size:13px;color:#888;'>你可以关闭此浏览器标签页并回到 Sip。</p></body></html>"
             );
@@ -209,7 +209,8 @@ pub fn start_x_oauth_pkce(state: Arc<SipState>, client_id: &str) -> Result<Value
         }
 
         if params_map.get("state").map(String::as_str) != Some(expected_state.as_str()) {
-            let msg = "OAuth state 校验失败，请回到 Sip 重新发起授权。";
+            let msg = format!("OAuth state 校验失败，请回到 {} 重新发起授权。", crate::brand::APP_NAME_ZH);
+            let msg = msg.as_str();
             let _ = stream.write_all(reply_html(false, msg).as_bytes()).await;
             let mut f = OAUTH_FLOW.lock();
             f.status = "error".into();
@@ -228,7 +229,7 @@ pub fn start_x_oauth_pkce(state: Arc<SipState>, client_id: &str) -> Result<Value
 
         match exchange_x_oauth_code(&st_clone, &cid_clone, code, &verifier_clone).await {
             Ok(username) => {
-                let msg = format!("已成功连接账号 @{username}，现在可以在 Sip 中自动同步与管理 X 书签。");
+                let msg = format!("已成功连接账号 @{username}，现在可以在 {} 中自动同步与管理 X 书签。", crate::brand::APP_NAME_ZH);
                 let _ = stream.write_all(reply_html(true, &msg).as_bytes()).await;
                 let mut f = OAUTH_FLOW.lock();
                 f.status = "done".into();
@@ -830,7 +831,7 @@ pub async fn delete_and_maybe_unbookmark(
             "ok": true,
             "tweetId": tweet_id,
             "remoteStatus": "local_only",
-            "message": "已从 Sip 移除并加入忽略列表，后续同步不会重复导入",
+            "message": format!("已从 {} 移除并加入忽略列表，后续同步不会重复导入", crate::brand::APP_NAME_ZH),
         }));
     }
 
@@ -848,7 +849,7 @@ pub async fn delete_and_maybe_unbookmark(
                     "ok": true,
                     "tweetId": tweet_id,
                     "remoteStatus": "removed_via_api",
-                    "message": "已从 Sip 移除，并通过 X API v2 同步取消 X 端书签",
+                    "message": format!("已从 {} 移除，并通过 X API v2 同步取消 X 端书签", crate::brand::APP_NAME_ZH),
                 }));
             }
             Err(e) => {
@@ -871,7 +872,7 @@ pub async fn delete_and_maybe_unbookmark(
                     "ok": true,
                     "tweetId": tweet_id,
                     "remoteStatus": "removed_via_native",
-                    "message": "已从 Sip 移除，并同步取消 X 端书签",
+                    "message": format!("已从 {} 移除，并同步取消 X 端书签", crate::brand::APP_NAME_ZH),
                 }));
             }
             Err(e) => {
@@ -885,7 +886,7 @@ pub async fn delete_and_maybe_unbookmark(
         "ok": true,
         "tweetId": tweet_id,
         "remoteStatus": "queued_for_extension",
-        "message": "已从 Sip 移除；取消 X 端书签已加入队列，下次在浏览器打开 X 时将由乔木剪藏自动执行",
+        "message": format!("已从 {} 移除；取消 X 端书签已加入队列，下次在浏览器打开 X 时将由乔木剪藏自动执行", crate::brand::APP_NAME_ZH),
     }))
 }
 

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { Animated, AnimatedValue, Canvas, cleanup, effect, Image, View } from "nsh";
-import sipLogoAsset from "../../assets/sip-logo.png";
+import { BRAND_LOGO as sipLogoAsset } from "../brand";
 import { SIP_ACCENT } from "../utils/tokens";
 
 /**

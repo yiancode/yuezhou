@@ -155,6 +155,7 @@ pub async fn archive_article_offline(state: &SipState, article_id: &str) -> Resu
     let title_esc = html_escape(art.title_zh.as_deref().unwrap_or(&art.title));
     let src_esc = html_escape(&art.source_name);
     let link_esc = html_escape(&art.link);
+    let brand_name = html_escape(crate::brand::APP_NAME_ZH);
 
     let snapshot = format!(
         r#"<!DOCTYPE html>
@@ -188,7 +189,7 @@ pub async fn archive_article_offline(state: &SipState, article_id: &str) -> Resu
 </head>
 <body>
   <div class="sip-banner">
-    <strong>Sip · 细品 永久离线快照</strong> · 归档于 {saved_date} · 来源：{src_esc} ·
+    <strong>{brand_name} 永久离线快照</strong> · 归档于 {saved_date} · 来源：{src_esc} ·
     <a href="{link_esc}" target="_blank" rel="noopener">原始链接</a>
   </div>
   <h1>{title_esc}</h1>

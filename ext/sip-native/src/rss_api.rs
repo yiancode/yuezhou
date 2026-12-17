@@ -1148,8 +1148,9 @@ pub fn export_opml_from_db(state: &SipState) -> Result<String> {
             .replace('>', "&gt;")
             .replace('"', "&quot;")
     };
-    let mut xml = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head><title>Sip · 细品 RSS 订阅</title></head>\n  <body>\n",
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head><title>{} RSS 订阅</title></head>\n  <body>\n",
+        crate::brand::APP_NAME_ZH
     );
     for f in feeds {
         let html_attr = f

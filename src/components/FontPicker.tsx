@@ -830,7 +830,7 @@ export function SystemFontModal() {
                             >
                               {activeSession()?.previewLanguage === "en"
                                 ? "The quick brown fox jumps over 123 · Read Slowly"
-                                : "细品慢读，见字如晤 · Sip Reader 123"}
+                                : "慢读细看，见字如晤 · Reader 123"}
                             </Text>
                           </View>
 

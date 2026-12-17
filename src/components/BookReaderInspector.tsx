@@ -85,6 +85,7 @@ import {
   X,
 } from "./Icons";
 import { SipButton } from "./SipButton";
+import { BRAND_NAME } from "../brand";
 
 export interface BookAiContextState {
   kind: "selection" | "page" | "pdfFull" | "pdfFullTrimmed";
@@ -1397,7 +1398,7 @@ export function BookReaderInspector(props: BookReaderInspectorProps) {
                             openPosterForQuote({
                               quoteOrig: hl().quoteOrig,
                               quoteZh: hl().quoteZh || cleanNote(),
-                              showTitle: props.book().author || "Sip · 细品",
+                              showTitle: props.book().author || BRAND_NAME,
                               episodeTitle: `《${props.book().title}》`,
                               timeLabel: hl().timeLabel,
                               shareUrl: "",

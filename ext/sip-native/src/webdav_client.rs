@@ -469,7 +469,7 @@ impl WebDavClient {
         let pace_ms = if is_loopback_url(&base_url) { 0 } else { 180 };
 
         let builder = Client::builder()
-            .user_agent("Sip-WebDAV/1.0 (macOS)")
+            .user_agent(format!("{}-WebDAV/1.0 (macOS)", crate::brand::APP_NAME))
             .http1_only()
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(180))

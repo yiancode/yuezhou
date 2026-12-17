@@ -114,7 +114,7 @@ export const SIP_THEMES: readonly SipThemePreset[] = [
     id: "frost-amber",
     name: "霜银琥珀",
     subtitle: "Cool Zinc · Amber",
-    description: "冷锌银灰 × 细品琥珀橙，清透克制带一点温润",
+    description: "冷锌银灰 × 琥珀橙，清透克制带一点温润",
     isDefault: true,
     light: {
       paper: "#FFFFFF",

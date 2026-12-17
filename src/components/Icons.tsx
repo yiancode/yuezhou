@@ -6,7 +6,7 @@
  */
 import { Image, View } from "nsh";
 import { Icon } from "nsh-icon";
-import sipLogoAsset from "../../assets/sip-logo.png";
+import { BRAND_LOGO as sipLogoAsset } from "../brand";
 import {
   Activity,
   Archive,

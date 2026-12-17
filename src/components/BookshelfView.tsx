@@ -69,6 +69,7 @@ import { WeReadShelfPanel } from "./WeReadShelfPanel";
 
 import { DiscoverBooksPanel } from "./DiscoverBooksPanel";
 import { LocalShelfPanel } from "./LocalShelfPanel";
+import { BRAND_NAME } from "../brand";
 
 export function BookshelfView() {
   const discovering = signal(false);
@@ -188,7 +189,7 @@ function ShelfContent(props: { onDiscover: () => void }) {
       await reloadBooks();
       localPathInput.set("");
       pathImportOpen.set(false);
-      notify(`已加入 Sip 本地书架：《${res.book.title}》`);
+      notify(`已加入 ${BRAND_NAME} 本地书架：《${res.book.title}》`);
     } catch (e) {
       notify(`导入失败：${String(e)}`, "error");
     } finally {
@@ -749,7 +750,7 @@ function ShelfContent(props: { onDiscover: () => void }) {
             <Ico icon={Upload} size={22} class={SIP_ACCENT.icon} />
           </View>
           <Text class="text-[16px] font-semibold text-foreground">
-            松开即可导入到 Sip 本地书架
+            松开即可导入到 {BRAND_NAME} 本地书架
           </Text>
           <Text class="text-[12.5px] text-muted-foreground">
             支持 EPUB · PDF · MOBI · AZW3 · FB2 · CBZ · MD · TXT · HTML
@@ -842,7 +843,7 @@ function ShelfContent(props: { onDiscover: () => void }) {
                   </If>
                 </View>
                 <Text class="text-[12.5px] text-muted-foreground">
-                  同时删除 Sip 托管目录中的书籍副本
+                  同时删除 {BRAND_NAME} 托管目录中的书籍副本
                 </Text>
               </View>
             </If>

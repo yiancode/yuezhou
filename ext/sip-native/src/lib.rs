@@ -15,6 +15,7 @@ mod book_read_along;
 mod book_server;
 mod book_tools;
 mod book_webdav;
+pub mod brand;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod cohere_worker;
 mod cohere;

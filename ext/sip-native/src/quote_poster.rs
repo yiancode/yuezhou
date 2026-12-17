@@ -211,7 +211,7 @@ fn logo(pm: &mut Pixmap, x: f32, y: f32, ink: Rgba) {
     );
     draw_text(
         pm,
-        "Sip",
+        crate::brand::APP_NAME,
         FAM_SANS,
         x + 62.,
         y - 1.,
@@ -404,7 +404,7 @@ fn render(p: &Value) -> Result<Pixmap> {
     let title = fit_source(field("episodeTitle"), source_w, 32., 2);
     let info = [field("showTitle"), field("timeLabel")]
         .into_iter()
-        .filter(|s| !s.is_empty() && *s != "Sip · 细品")
+        .filter(|s| !s.is_empty() && *s != crate::brand::APP_NAME_ZH && *s != "Sip · 细品")
         .collect::<Vec<_>>()
         .join("  ·  ");
     let detail = fit_source(&info, source_w, 26., 1);
@@ -482,7 +482,8 @@ fn write_png(dir: &str, uri: &str) -> Result<PathBuf> {
     ensure!(folder.is_absolute(), "请设置绝对路径或以 ~/ 开头的目录");
     fs::create_dir_all(&folder)?;
     let file = folder.join(format!(
-        "Sip-{}.png",
+        "{}-{}.png",
+        crate::brand::SLUG,
         chrono::Local::now().format("%Y%m%d-%H%M%S-%f")
     ));
     let mut f = fs::File::create_new(&file)?;
@@ -529,7 +530,8 @@ pub fn save_artifact_html(state: &SipState, p: &Value) -> Result<Value> {
     ensure!(folder.is_absolute(), "请设置绝对路径或以 ~/ 开头的目录");
     fs::create_dir_all(&folder)?;
     let file = folder.join(format!(
-        "Sip-{}-{}.html",
+        "{}-{}-{}.html",
+        crate::brand::SLUG,
         safe_slug,
         chrono::Local::now().format("%Y%m%d-%H%M%S")
     ));

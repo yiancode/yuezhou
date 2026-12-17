@@ -40,6 +40,7 @@ import { SipListSkeleton, SipSpinner } from "./SipArt";
 import { SipButton } from "./SipButton";
 import { SipPixelFriend } from "./SipPixelFriend";
 import { SipTooltip } from "./SipTooltip";
+import { BRAND_NAME } from "../brand";
 
 const RANGES: { id: StatsRange; label: string }[] = [
   { id: "week", label: "近 7 天" },
@@ -538,7 +539,7 @@ export function StatsView(props: { embedded?: boolean } = {}) {
                       你的学习档案正待开启
                     </Text>
                     <Text class="text-[12.5px] text-muted-foreground text-center max-w-[420px]">
-                      在 Sip 里听播客、读文章、看电子书、刷精选动态、收金句或背生词，每一分钟都会悄悄沉淀在这里。
+                      在 {BRAND_NAME} 里听播客、读文章、看电子书、刷精选动态、收金句或背生词，每一分钟都会悄悄沉淀在这里。
                     </Text>
                     <View class="flex-row gap-2.5 pt-2">
                       <SipButton
@@ -564,7 +565,7 @@ export function StatsView(props: { embedded?: boolean } = {}) {
                         style={{ fontFamily: activeFontFamily() }}
                       >
                         {st().totals.totalSeconds >= 60
-                          ? `${rangeLabel()}，你在细品沉浸学习了 ${formatSpan(st().totals.totalSeconds)}，相当于 ${equivalentCopy(st().totals.totalSeconds).text}。`
+                          ? `${rangeLabel()}，你在${BRAND_NAME}沉浸学习了 ${formatSpan(st().totals.totalSeconds)}，相当于 ${equivalentCopy(st().totals.totalSeconds).text}。`
                           : `${rangeLabel()}已留下 ${st().totals.articlesRead + st().totals.socialRead + st().totals.highlights + st().vocab.total} 条跨模态知识足迹，继续细品，这里会越来越丰厚。`}
                       </Text>
                       <View class="flex-row flex-wrap items-center gap-3">

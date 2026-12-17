@@ -1314,7 +1314,8 @@ pub fn export_video_to_downloads(payload: &Value) -> Result<Value> {
         .as_str()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("Sip-AI-Video");
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{}-AI-Video", crate::brand::APP_NAME));
     let safe_base: String = title
         .chars()
         .map(|c| match c {
@@ -1330,7 +1331,7 @@ pub fn export_video_to_downloads(payload: &Value) -> Result<Value> {
         .take(64)
         .collect();
     let base = if safe_base.is_empty() {
-        "Sip-AI-Video".to_string()
+        format!("{}-AI-Video", crate::brand::APP_NAME)
     } else {
         safe_base
     };

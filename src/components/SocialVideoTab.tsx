@@ -15,6 +15,7 @@ import { PlatformIcon } from "./PlatformIcon";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
 import { openYouTubeLogin, refreshYouTubeAuthStatus, youtubeSignedIn } from "./YouTubeLoginDialog";
+import { BRAND_NAME } from "../brand";
 
 export type ManagedVideoPlatform = "youtube" | "bilibili";
 
@@ -520,8 +521,8 @@ export function SocialVideoTab(props: { platform: ManagedVideoPlatform }) {
             title={isYt() ? "导入我的 YouTube 订阅" : "导入我的 B 站关注"}
             subtitle={
               importTotal() > 0
-                ? `共检测到 ${importTotal()} 个账号，勾选后批量订阅到 Sip 视听库`
-                : "勾选你想在 Sip 里追更与字幕精读的创作者"
+                ? `共检测到 ${importTotal()} 个账号，勾选后批量订阅到 ${BRAND_NAME} 视听库`
+                : `勾选你想在 ${BRAND_NAME} 里追更与字幕精读的创作者`
             }
             footerLeft={
               <View class="flex-row items-center gap-2">

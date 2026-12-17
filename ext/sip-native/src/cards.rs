@@ -1765,7 +1765,7 @@ fn sanitize_folder_name(name: &str) -> String {
     let trimmed = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     let out: String = trimmed.chars().take(48).collect();
     if out.is_empty() {
-        format!("Sip卡片-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"))
+        format!("{}卡片-{}", crate::brand::APP_NAME_ZH, chrono::Local::now().format("%Y%m%d-%H%M%S"))
     } else {
         out
     }
@@ -1835,7 +1835,7 @@ pub async fn export_xhs_slides(state: &SipState, payload: &Value) -> Result<Valu
         None => dirs::download_dir()
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("Sip卡片"),
+            .join(format!("{}卡片", crate::brand::APP_NAME_ZH)),
     };
 
     let folder = base_dir.join(sanitize_folder_name(episode_title));

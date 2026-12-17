@@ -17,6 +17,7 @@ import { refreshXStatus, xDeleteDialogTarget } from "../store/xBookmarks";
 import { Bookmark, ExternalLink, Ico, Trash2 } from "./Icons";
 import { SipButton } from "./SipButton";
 import { SipDialog } from "./SipDialog";
+import { BRAND_NAME } from "../brand";
 
 export function XBookmarkDeleteDialog() {
   const deletingMode = signal<"local" | "remote" | null>(null);
@@ -61,7 +62,7 @@ export function XBookmarkDeleteDialog() {
           if (!deletingMode()) xDeleteDialogTarget.set(null);
         }}
         title="移除这条 X 书签"
-        subtitle="可选择仅从 Sip 移除（不再重复导入），或同步取消 X 端书签"
+        subtitle={`可选择仅从 ${BRAND_NAME} 移除（不再重复导入），或同步取消 X 端书签`}
         size="sm"
         bodyClass="px-5 py-4 gap-3"
         footerLeft={
@@ -76,7 +77,7 @@ export function XBookmarkDeleteDialog() {
           <>
             <SipButton
               testID="x-delete-local-btn"
-              label="仅从 Sip 移除"
+              label={`仅从 ${BRAND_NAME} 移除`}
               icon={Trash2}
               variant="secondary"
               loading={() => deletingMode() === "local"}
@@ -111,7 +112,7 @@ export function XBookmarkDeleteDialog() {
 
           <View class="gap-1.5 px-0.5">
             <Text class="text-[11.5px] leading-[18px] text-muted-foreground">
-              • 仅从 Sip 移除：写入本机忽略列表，保留 X 原书签，后续增量同步不会再次导入（可在「设置 → X 书签」中恢复）。
+              • 仅从 {BRAND_NAME} 移除：写入本机忽略列表，保留 X 原书签，后续增量同步不会再次导入（可在「设置 → X 书签」中恢复）。
             </Text>
             <Text class="text-[11.5px] leading-[18px] text-muted-foreground">
               • 同时取消 X 书签：若已登录 X 账号或配置 X API v2 将立即同步取消；否则自动入队，下次在 Chrome 打开 X 时由乔木剪藏代为取消。

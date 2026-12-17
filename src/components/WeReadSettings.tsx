@@ -10,6 +10,7 @@ import { sipApi } from "../api/client";
 import { loadHighlights, notify } from "../store/appStore";
 import { importLocalBookFolder, reloadWeReadStatus, weReadStatus } from "../store/bookStore";
 import { SipButton } from "./SipButton";
+import { BRAND_NAME } from "../brand";
 
 const text="text-[13px] text-[#28251F] dark:text-[#F3F1EB]";
 const hint="text-[12px] leading-[19px] text-[#746F67] dark:text-[#B7B2AB]";
@@ -24,7 +25,7 @@ export async function setBookMode(id:string,mode:"active"|"paused"|"hidden"){
     const {bookModes}=await sipApi.setWeReadMode(id,mode);
     const st=weReadStatus();
     if(st)weReadStatus.set({...st, bookModes, booksCount:st.books.filter(b=>bookModes?.[b.bookId]!=="hidden").length});
-    notify(mode==="hidden"?"已在 Sip 隐藏并暂停同步":mode==="paused"?"已暂停同步，保留现有笔记":"已恢复，下次同步时更新");
+    notify(mode==="hidden"?`已在 ${BRAND_NAME} 隐藏并暂停同步`:mode==="paused"?"已暂停同步，保留现有笔记":"已恢复，下次同步时更新");
   }catch(e){notify("未能更改同步设置 "+String(e),"error");}
   finally{changing.set(false);}
 }
@@ -92,7 +93,7 @@ export function WeReadSettings(){
         }</Each>
         <View class="flex-1" style={{minWidth:130}}><Input class={field} placeholder="搜索书名或作者" value={query()} onChange={e=>query.set(e.value)}/></View>
       </View>
-      <Text class={hint}>暂停后保留已有笔记。隐藏会同时暂停同步，仅影响 Sip，可在「已隐藏」恢复。</Text>
+      <Text class={hint}>暂停后保留已有笔记。隐藏会同时暂停同步，仅影响 {BRAND_NAME}，可在「已隐藏」恢复。</Text>
       <View style={{height:250}}>
         <If when={!!list().length} else={<Text class={hint}>此处暂无书籍</Text>}>
           <List class="flex-1" each={list()} estimatedItemSize={58} keyExtractor={b=>b.bookId}>

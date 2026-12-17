@@ -15,6 +15,7 @@ import { SipEmptyState } from "./SipEmptyState";
 import { ShelfGrid, shelfId } from "./ShelfGrid";
 import { ShelfNotes } from "./ShelfNotes";
 import { WeReadDetails, openWeRead } from "./WeReadDetails";
+import { BRAND_NAME } from "../brand";
 
 export function WeReadShelfPanel(props: { query: () => string; settings: () => void }) {
   const width = signal(1100);
@@ -57,7 +58,7 @@ export function WeReadShelfPanel(props: { query: () => string; settings: () => v
     const items: MenuItem[] = [{ label: "书籍详情", onSelect: () => detail.set(bk) }];
     if (bk.localBookId) {
       items.push({
-        label: "在 Sip 电子书阅读器中打开",
+        label: `在 ${BRAND_NAME} 电子书阅读器中打开`,
         onSelect: () => void openBookReader(bk.localBookId!),
       });
     }
@@ -79,7 +80,7 @@ export function WeReadShelfPanel(props: { query: () => string; settings: () => v
     const paused=weReadStatus()?.bookModes?.[bk.bookId]==="paused";
     items.push({type:"separator"},
       {label:paused?"恢复同步":"暂停同步",onSelect:()=>void setBookMode(bk.bookId,paused?"active":"paused")},
-      {label:"从 Sip 书架隐藏并暂停同步",onSelect:()=>void setBookMode(bk.bookId,"hidden")});
+      {label:`从 ${BRAND_NAME} 书架隐藏并暂停同步`,onSelect:()=>void setBookMode(bk.bookId,"hidden")});
     void Menu.popup(items, pos);
   }
 
@@ -156,7 +157,7 @@ export function WeReadShelfPanel(props: { query: () => string; settings: () => v
               title={weReadBooks().length === 0 ? "还没有同步微信读书书架" : "当前筛选条件下暂无微信读书书籍"}
               hint={
                 weReadBooks().length === 0
-                  ? "从微信读书同步书架、进度、划线与想法到 Sip"
+                  ? `从微信读书同步书架、进度、划线与想法到 ${BRAND_NAME}`
                   : "可切换到「全部」或清空搜索关键词"
               }
             >

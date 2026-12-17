@@ -25,7 +25,7 @@ pub fn default_clip_folder() -> PathBuf {
     dirs::document_dir()
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("Sip Clippings")
+        .join(format!("{} Clippings", crate::brand::APP_NAME))
 }
 
 pub fn resolve_clip_folder(state: &SipState) -> (PathBuf, bool) {

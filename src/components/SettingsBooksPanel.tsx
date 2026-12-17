@@ -31,6 +31,7 @@ import { SipButton } from "./SipButton";
 import { WatchFolders } from "./WatchFolders";
 import { WebDavSettings } from "./WebDavSettings";
 import { WeReadSettings } from "./WeReadSettings";
+import { BRAND } from "../brand";
 
 export function SettingsBooksSection() {
   const customDir = signal(bookAppearance().customLibraryDir || "");
@@ -105,7 +106,7 @@ export function SettingsBooksSection() {
                         const v = e.value;
                         customDir.set(v);
                       }}
-                      placeholder="~/Library/Application Support/ai.qiaomu.sip/books"
+                      placeholder={`~/Library/Application Support/${BRAND.bundleId}/books`}
                       class="h-9 rounded-lg border border-border bg-sidebar px-3 text-[12.5px]"
                     />
                   </View>

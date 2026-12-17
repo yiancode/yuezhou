@@ -42,7 +42,7 @@ fn export(title: &str, format: &str, text: &str) -> Result<Value> {
         } else {
             format!(" ({n})")
         };
-        let path = dir.join(format!("Sip - {name}{suffix}.{format}"));
+        let path = dir.join(format!("{} - {name}{suffix}.{format}", crate::brand::APP_NAME));
         let mut file = match std::fs::File::create_new(&path) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,

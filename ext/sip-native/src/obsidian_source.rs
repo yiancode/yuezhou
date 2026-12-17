@@ -1095,7 +1095,7 @@ fn build_managed_highlights_section(article: &RssArticle, hls: &[HighlightItem])
     }
     let mut s = String::new();
     s.push_str(MANAGED_START);
-    s.push_str("\n## Sip 划线与批注\n");
+    s.push_str(&format!("\n## {} 划线与批注\n", crate::brand::APP_NAME_ZH));
     if let Some(dn) = article.doc_note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
         s.push_str(&format!("\n> 整篇笔记：{}\n", dn.replace('\n', " ")));
     }

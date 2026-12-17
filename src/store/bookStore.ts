@@ -20,6 +20,7 @@ import type {
 } from "../types";
 import { registerCustomFontNative } from "../utils/fonts";
 import { activeChannel, loadHighlights, notify } from "./appStore";
+import { BRAND_NAME } from "../brand";
 
 export const DEFAULT_BOOK_APPEARANCE: BookAppearance = {
   theme: "paper",
@@ -420,8 +421,8 @@ export async function importDroppedBookUris(uris: string[]): Promise<{
     scheduleWebDavAutoSync();
     notify(
       added === 1 && firstBook
-        ? `已加入 Sip 本地书架：《${firstBook.title}》`
-        : `已拖入 ${added} 本书到 Sip 本地书架${skipped > 0 ? `（跳过 ${skipped} 个非电子书文件）` : ""}`
+        ? `已加入 ${BRAND_NAME} 本地书架：《${firstBook.title}》`
+        : `已拖入 ${added} 本书到 ${BRAND_NAME} 本地书架${skipped > 0 ? `（跳过 ${skipped} 个非电子书文件）` : ""}`
     );
   } else if (skipped > 0) {
     notify("拖入的文件不是支持的电子书格式（EPUB / PDF / MOBI / AZW3 / FB2 / CBZ / MD / TXT / HTML）", "error");
@@ -432,13 +433,13 @@ export async function importDroppedBookUris(uris: string[]): Promise<{
 // 文件夹导入在本机按书名匹配已同步的划线。匹配数覆盖整个书架。
 export async function importLocalBookFolder() {
   try {
-    const { path } = await sipApi.pickLocalFolder("导入 Sip 本地书架并匹配划线（EPUB、PDF、TXT、MD）");
+    const { path } = await sipApi.pickLocalFolder(`导入 ${BRAND_NAME} 本地书架并匹配划线（EPUB、PDF、TXT、MD）`);
     if (!path) return false;
     const result = await sipApi.importWeReadEpubFolder(path);
     await reloadBooks();
     void loadHighlights();
     const skipped = result.skipped ? `，跳过 ${result.skipped} 本` : "";
-    notify(`已导入 Sip 本地书架 ${result.imported} 本${skipped}，共匹配微信读书 ${result.stitched} 本`);
+    notify(`已导入 ${BRAND_NAME} 本地书架 ${result.imported} 本${skipped}，共匹配微信读书 ${result.stitched} 本`);
     return true;
   } catch (e) {
     notify(`本地导入失败：${String(e)}`, "error");
@@ -473,7 +474,7 @@ export async function importBooksViaPicker(): Promise<number> {
     if (added > 0) {
       await reloadBooks();
       scheduleWebDavAutoSync();
-      notify(`已成功导入 ${added} 本书到 Sip 本地书架`);
+      notify(`已成功导入 ${added} 本书到 ${BRAND_NAME} 本地书架`);
     }
     return added;
   } catch (e) {

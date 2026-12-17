@@ -13,6 +13,7 @@ import { ChevronDown, ChevronRight, Ellipsis, Ico } from "./Icons";
 import { PlatformIcon } from "./PlatformIcon";
 import { SipButton } from "./SipButton";
 import { SocialPlatformSubsCard } from "./SocialPlatformSubsCard";
+import { BRAND_NAME } from "../brand";
 
 export type ManagedSocialPlatform = "weibo" | "jike" | "zhihu" | "xiaohongshu";
 
@@ -59,7 +60,7 @@ const PLATFORM_COPY: Record<ManagedSocialPlatform, PlatformSpecCopy> = {
     subsTitle: "已订阅的即友与圈子",
     addPlaceholder: "粘贴即刻用户主页或圈子链接",
     emptyTitle: "还没有订阅即友或圈子",
-    emptyHint: "扫码登录后点击「导入关注」，就能把常用的即友与圈子一键收进 Sip。",
+    emptyHint: `扫码登录后点击「导入关注」，就能把常用的即友与圈子一键收进 ${BRAND_NAME}。`,
     manualLabel: "手动填入即刻登录凭证",
     manualPlaceholder: "粘贴即刻凭证（x-jike-access-token）",
     patchKey: "jikeCookie",
@@ -81,7 +82,7 @@ const PLATFORM_COPY: Record<ManagedSocialPlatform, PlatformSpecCopy> = {
   },
   xiaohongshu: {
     name: "小红书",
-    desc: "扫码登录后，复制任意小红书单篇笔记链接粘贴到 Sip，即可直接精读图文与视频。",
+    desc: `扫码登录后，复制任意小红书单篇笔记链接粘贴到 ${BRAND_NAME}，即可直接精读图文与视频。`,
     loginLabel: "扫码登录小红书",
     disconnectedBadge: "未登录",
     supportsImport: false,
@@ -89,7 +90,7 @@ const PLATFORM_COPY: Record<ManagedSocialPlatform, PlatformSpecCopy> = {
     addPlaceholder: "粘贴小红书主页或单篇笔记链接",
     addHint: "提示：如需直接在首页阅读单篇笔记，也可按 Cmd+K 粘贴笔记链接一键精读。",
     emptyTitle: "还没有订阅小红书主页",
-    emptyHint: "当前最顺手的用法是复制单篇小红书笔记链接到 Sip 直接精读图文与视频。",
+    emptyHint: `当前最顺手的用法是复制单篇小红书笔记链接到 ${BRAND_NAME} 直接精读图文与视频。`,
     manualLabel: "手动填入小红书登录凭证",
     manualPlaceholder: "粘贴小红书 Cookie（含 web_session=...）",
     patchKey: "xhsCookie",
